@@ -9,6 +9,7 @@ import { useThemeColors } from '@/hooks/useThemeColors';
 import { addDays, toDateKey } from "@/utils/date";
 import { useRecipes } from "@/context/RecipesContext";
 import { RecipeDetail } from "@/components/recipes/RecipeDetail";
+import { DishPicker } from "@/components/DishPicker";
 import type { Recipe } from "@/types";
 import { BRAND, FONT, ON_BRAND } from '@/constants/theme';
 import { DAYS } from '@/constants';
@@ -42,6 +43,8 @@ export default function HomeScreen() {
   useEffect(() => { if (tonightRecipeId) ensureLoaded(); }, [tonightRecipeId, ensureLoaded]);
   const tonightRecipe = tonightRecipeId ? getRecipe(tonightRecipeId) : undefined;
   const [openRecipe, setOpenRecipe] = useState<Recipe | null>(null);
+  // Choix du repas de ce soir sans quitter l'accueil ; index = repas a remplacer.
+  const [tonightPicker, setTonightPicker] = useState<{ index: number | null } | null>(null);
 
   const tonightCategory = todayMeals[0]
     ? data.categories.find((cat) => cat.id === todayMeals[0].categoryId)?.name
@@ -117,12 +120,12 @@ export default function HomeScreen() {
                 <Text style={styles.tonightBtnSolidText}>Voir la recette</Text>
               </TouchableOpacity>
             ) : (
-              <TouchableOpacity style={styles.tonightBtnSolid} onPress={() => router.push(todayDishes.length ? '/shopping' : '/planner')} accessibilityRole="button">
+              <TouchableOpacity style={styles.tonightBtnSolid} onPress={() => (todayDishes.length ? router.push('/shopping') : setTonightPicker({ index: null }))} accessibilityRole="button">
                 <Text style={styles.tonightBtnSolidText}>{todayDishes.length ? 'Voir les courses' : 'Planifier'}</Text>
               </TouchableOpacity>
             )}
             {todayDishes.length > 0 && (
-              <TouchableOpacity style={styles.tonightBtnGhost} onPress={() => router.push('/planner')} accessibilityRole="button">
+              <TouchableOpacity style={styles.tonightBtnGhost} onPress={() => setTonightPicker({ index: 0 })} accessibilityRole="button">
                 <Text style={styles.tonightBtnGhostText}>Changer</Text>
               </TouchableOpacity>
             )}
@@ -183,6 +186,14 @@ export default function HomeScreen() {
           </TouchableOpacity>
         </View>
       </ScrollView>
+
+      <DishPicker
+        visible={tonightPicker !== null}
+        dateKey={todayKey}
+        replaceIndex={tonightPicker?.index ?? null}
+        dayLabel="Ce soir"
+        onClose={() => setTonightPicker(null)}
+      />
 
       <RecipeDetail
         recipe={openRecipe}

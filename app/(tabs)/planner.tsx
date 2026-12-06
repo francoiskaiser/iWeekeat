@@ -1,8 +1,8 @@
-import { useMemo, useState, useRef } from "react";
+import { useMemo, useState } from "react";
 import { Alert, ScrollView, Text, View, StyleSheet, TouchableOpacity, Modal } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
-import { NativePicker, NativePickerRef, PickerOption } from "@/components/NativePicker";
+import { DishPicker } from "@/components/DishPicker";
 import { useApp } from "@/context/AppContext";
 import { DayPlan, Dish } from "@/types";
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -28,14 +28,10 @@ export default function PlannerScreen() {
   const c = useThemeColors();
   const { forCategoryName } = c;
 
-  const { data, addDayPlan, removeDayPlan, clearDay, resetWeekPlan, randomizeWeek } = useApp();
+  const { data, addDayPlan, resetWeekPlan, randomizeWeek } = useApp();
   const [weekOffset, setWeekOffset] = useState(0);
-  const [expandedDay, setExpandedDay] = useState<string | null>(null);
-  // Index du repas en cours de modification ; null = ajout d'un nouveau repas.
-  const [editingIndex, setEditingIndex] = useState<number | null>(null);
-  const [draftCategoryId, setDraftCategoryId] = useState("");
-  const [draftDishId, setDraftDishId] = useState("");
-  const dishPickerRef = useRef<NativePickerRef>(null);
+  // Feuille de choix ouverte sur un jour ; index = repas a remplacer, null = ajout.
+  const [picker, setPicker] = useState<{ dateKey: string; index: number | null } | null>(null);
 
   const [confirmModal, setConfirmModal] = useState({
     visible: false, title: "", message: "", icon: "alert-circle-outline", confirmText: "Confirmer", danger: false, onConfirm: () => {},
@@ -74,9 +70,6 @@ export default function PlannerScreen() {
     ];
   }, [today, todayStart]);
 
-  const categoryOptions = useMemo(() => data.categories.map((cat) => ({ label: cat.name, value: cat.id })), [data.categories]);
-  const draftDishes = useMemo(() => data.dishes.filter((d) => d.categoryId === draftCategoryId), [data.dishes, draftCategoryId]);
-  const dishOptions = useMemo(() => draftDishes.map((d) => ({ label: d.name, value: d.id })), [draftDishes]);
 
   const plannedCount = useMemo(
     () => visibleDays.filter((d) => (data.weekPlan[d.dateKey] ?? []).length > 0).length,
@@ -96,51 +89,12 @@ export default function PlannerScreen() {
     return second && second.id !== first.id ? [first, second] : [first];
   };
 
-  const closeEditor = () => {
-    setExpandedDay(null); setEditingIndex(null);
-    setDraftCategoryId(""); setDraftDishId("");
-  };
-
   const changeWeek = (delta: number) => {
-    closeEditor();
     setWeekOffset((o) => Math.min(WEEKS_AHEAD, Math.max(0, o + delta)));
   };
 
-  /** Ouvre l'editeur pour ajouter un repas a ce jour. */
-  const openDayForAdd = (dateKey: string) => {
-    if (expandedDay === dateKey && editingIndex === null) { closeEditor(); return; }
-    setExpandedDay(dateKey);
-    setEditingIndex(null);
-    setDraftCategoryId(""); setDraftDishId("");
-  };
-
-  /** Ouvre l'editeur sur un repas deja present, pour le remplacer. */
-  const openDayForEdit = (dateKey: string, index: number) => {
-    if (expandedDay === dateKey && editingIndex === index) { closeEditor(); return; }
-    const existing = (data.weekPlan[dateKey] ?? [])[index];
-    setExpandedDay(dateKey);
-    setEditingIndex(index);
-    setDraftCategoryId(existing?.categoryId ?? "");
-    setDraftDishId(existing?.dishId ?? "");
-  };
-
-  const handleCategoryChange = (categoryId: string) => {
-    setDraftCategoryId(categoryId); setDraftDishId("");
-    setTimeout(() => { dishPickerRef.current?.open(); }, 150);
-  };
-
-  const validateDay = () => {
-    if (!expandedDay || !draftCategoryId || !draftDishId) { Alert.alert("Sélection incomplète", "Choisis une catégorie et un plat."); return; }
-    addDayPlan(expandedDay, { categoryId: draftCategoryId, dishId: draftDishId }, editingIndex ?? undefined);
-    closeEditor();
-  };
-
-  const removeCurrentMeal = () => {
-    if (!expandedDay) return;
-    if (editingIndex !== null) removeDayPlan(expandedDay, editingIndex);
-    else clearDay(expandedDay);
-    closeEditor();
-  };
+  const openDayForAdd = (dateKey: string) => setPicker({ dateKey, index: null });
+  const openDayForEdit = (dateKey: string, index: number) => setPicker({ dateKey, index });
 
   const handleShare = () => {
     if (plannedCount === 0) { Alert.alert("Semaine vide", "Planifie au moins un repas avant de partager le menu."); return; }
@@ -170,7 +124,6 @@ export default function PlannerScreen() {
   const renderDay = (day: WeekDay) => {
     const meals = data.weekPlan[day.dateKey] ?? [];
     const isToday = day.dateKey === todayKey;
-    const isExpanded = expandedDay === day.dateKey;
     const dateColor = isToday ? c.accentText : c.text;
     const ideas = meals.length === 0 ? ideasFor(day.dateKey) : [];
 
@@ -186,7 +139,6 @@ export default function PlannerScreen() {
             <View style={styles.mealsCol}>
               {meals.map((plan, index) => {
                 const info = mealInfo(plan);
-                const editing = isExpanded && editingIndex === index;
                 return (
                   <TouchableOpacity
                     key={`${day.dateKey}-${index}`}
@@ -194,7 +146,7 @@ export default function PlannerScreen() {
                     onPress={() => openDayForEdit(day.dateKey, index)}
                     accessibilityRole="button"
                     accessibilityLabel={`${info.name}, ${info.catName}. Modifier`}
-                    style={[styles.mealTile, { backgroundColor: info.look.bg }, editing && { borderColor: info.look.fg, borderWidth: 2 }]}
+                    style={[styles.mealTile, { backgroundColor: info.look.bg }]}
                   >
                     <Ionicons name={info.look.icon as any} size={22} color={info.look.fg} />
                     <View style={{ flex: 1 }}>
@@ -250,33 +202,12 @@ export default function PlannerScreen() {
           )}
         </View>
 
-        {isExpanded && (
-          <View style={[styles.editor, { backgroundColor: c.card, borderColor: c.border }]}>
-            <Text style={[styles.editorTitle, { color: c.text }]}>
-              {editingIndex !== null ? 'Changer ce repas' : `Repas du ${day.label.toLowerCase()} ${day.date.getDate()}`}
-            </Text>
-            <NativePicker label="Catégorie" selectedValue={draftCategoryId} onValueChange={handleCategoryChange} options={categoryOptions as PickerOption[]} placeholder="Choisir une catégorie" />
-            <NativePicker ref={dishPickerRef} label="Plat" selectedValue={draftDishId} onValueChange={setDraftDishId} options={dishOptions as PickerOption[]} placeholder={draftCategoryId ? "Choisir un plat" : "Choisis d'abord une catégorie"} enabled={!!draftCategoryId && dishOptions.length > 0} />
-            <View style={styles.editorActions}>
-              <TouchableOpacity style={[styles.btnValidate, { backgroundColor: c.primary }]} onPress={validateDay} accessibilityRole="button">
-                <Text style={[styles.btnValidateText, { color: c.onPrimary }]}>
-                  {editingIndex !== null ? 'Remplacer' : 'Ajouter'}
-                </Text>
-              </TouchableOpacity>
-              {meals.length > 0 && (
-                <TouchableOpacity style={[styles.btnClear, { backgroundColor: c.dangerSoft }]} onPress={removeCurrentMeal} accessibilityRole="button" accessibilityLabel={editingIndex !== null ? 'Retirer ce repas' : 'Vider ce jour'}>
-                  <Ionicons name="trash-outline" size={20} color={c.danger} />
-                </TouchableOpacity>
-              )}
-              <TouchableOpacity style={[styles.btnCancel, { borderColor: c.border }]} onPress={closeEditor} accessibilityRole="button" accessibilityLabel="Fermer">
-                <Ionicons name="close" size={20} color={c.subText} />
-              </TouchableOpacity>
-            </View>
-          </View>
-        )}
       </View>
     );
   };
+
+  const pickerDay = picker ? week.find((d) => d.dateKey === picker.dateKey) : undefined;
+  const pickerLabel = pickerDay ? `${pickerDay.label} ${pickerDay.date.getDate()} ${MONTHS[pickerDay.date.getMonth()]}` : '';
 
   const iconButton = (icon: any, label: string, onPress: () => void) => (
     <TouchableOpacity style={[styles.iconBtn, { backgroundColor: c.accentSoft }]} onPress={onPress} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={label}>
@@ -349,6 +280,14 @@ export default function PlannerScreen() {
         )}
       </ScrollView>
 
+      <DishPicker
+        visible={picker !== null}
+        dateKey={picker?.dateKey ?? null}
+        replaceIndex={picker?.index ?? null}
+        dayLabel={pickerLabel}
+        onClose={() => setPicker(null)}
+      />
+
       <WeekTemplates visible={templatesOpen} onClose={() => setTemplatesOpen(false)} weeks={templateWeeks} />
 
       <Modal visible={confirmModal.visible} transparent animationType="fade" onRequestClose={closeConfirmModal}>
@@ -410,13 +349,6 @@ const styles = StyleSheet.create({
   ideaChip: { minHeight: 36, maxWidth: 200, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, justifyContent: 'center' },
   ideaText: { fontSize: 12, fontFamily: FONT.bold },
 
-  editor: { marginTop: 8, marginLeft: 54, padding: 16, borderRadius: 20, borderWidth: 1 },
-  editorTitle: { fontSize: 15, fontFamily: FONT.bold, marginBottom: 6 },
-  editorActions: { flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 8 },
-  btnValidate: { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
-  btnValidateText: { fontFamily: FONT.bold, fontSize: 15 },
-  btnClear: { width: 48, height: 48, borderRadius: 999, justifyContent: 'center', alignItems: 'center' },
-  btnCancel: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
 
   resetButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48, marginTop: 10, gap: 8, borderRadius: 999, borderWidth: 1 },
   resetButtonText: { fontFamily: FONT.semibold, fontSize: 14 },
