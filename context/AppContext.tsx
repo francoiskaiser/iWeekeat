@@ -43,7 +43,7 @@ function withRecipeDish<T extends AppData>(prev: T, recipe: Recipe, newDishId: s
       dishes: [...prev.dishes, { id: newDishId, categoryId, name: recipe.title, recipeId: recipe.id }],
       ingredients: [
         ...prev.ingredients,
-        ...recipe.ingredients.map((i) => ({ id: generateId("ing"), dishId: newDishId, name: i.name })),
+        ...recipe.ingredients.map((i) => ({ id: generateId("ing"), dishId: newDishId, name: i.name, ...(i.quantity ? { quantity: i.quantity } : {}) })),
       ],
     },
   };

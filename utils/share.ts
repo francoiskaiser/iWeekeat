@@ -3,6 +3,7 @@
 // via la feuille de partage native (WhatsApp, SMS, Mail, etc.)
 
 import { Share } from "react-native";
+import { AISLES, aisleFor } from "./aisles";
 
 type ShoppingItem = { id: string; name: string; checked: boolean; isExtra?: boolean };
 type DayPlan = { categoryId: string; dishId: string };
@@ -29,20 +30,31 @@ export function buildWeekMenuText(weekDays: ShareWeekDay[], data: ShareData): st
   return lines.join("\n");
 }
 
-export function buildShoppingListText(data: ShareData): string {
+export function buildShoppingListText(
+  data: ShareData,
+  /** Quantites par nom normalise, comme les affiche l'ecran des courses. */
+  quantities?: Map<string, { quantity?: string }>,
+): string {
   const food = data.shoppingList.filter((i) => !i.isExtra);
   const extras = data.shoppingList.filter((i) => i.isExtra);
   const lines: string[] = ["🛒 *Liste de courses*", ""];
 
+  const line = (it: ShoppingItem) => {
+    const qty = quantities?.get(it.name.trim().toLowerCase())?.quantity;
+    return `${it.checked ? "✅" : "▢"} ${it.name}${qty ? ` — ${qty}` : ""}`;
+  };
   const section = (title: string, items: ShoppingItem[]) => {
     if (items.length === 0) return;
     lines.push(title);
-    for (const it of items) lines.push(`${it.checked ? "✅" : "▢"} ${it.name}`);
+    for (const it of items) lines.push(line(it));
     lines.push("");
   };
 
-  section("🍽️ Côté Cuisine", food);
-  section("🧴 Côté Maison", extras);
+  // Cote cuisine : un bloc par rayon, dans l'ordre du magasin.
+  for (const aisle of AISLES) {
+    section(`*${aisle.label}*`, food.filter((it) => aisleFor(it.name) === aisle.id));
+  }
+  section("*Côté maison*", extras);
 
   if (food.length === 0 && extras.length === 0) {
     lines.push("(liste vide — génère-la d'abord depuis tes repas)", "");
