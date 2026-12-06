@@ -225,7 +225,7 @@ export default function ShoppingScreen() {
             <View style={styles.addRow}>
               <TextInput
                 style={[styles.addInput, { backgroundColor: c.background, color: c.text, borderColor: c.border }]}
-                placeholder="Ajouter un article (éponges, yaourts…)"
+                placeholder="Ajouter un article…"
                 placeholderTextColor={c.placeholder}
                 value={newExtraItem}
                 onChangeText={setNewExtraItem}

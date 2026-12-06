@@ -341,7 +341,7 @@ const styles = StyleSheet.create({
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 15, height: 52, borderWidth: 1, marginBottom: 10 },
   addInput: { flex: 1, fontSize: 16, fontFamily: FONT.regular },
   addBtn: { backgroundColor: PRIMARY, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48, borderRadius: 999, gap: 10 },
-  addBtnDisabled: { backgroundColor: '#E6D3C6', shadowOpacity: 0, elevation: 0 },
+  addBtnDisabled: { opacity: 0.45 },
   addBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
   cancelBtn: { paddingVertical: 12, alignItems: 'center', marginTop: 6 },
   cancelBtnText: { color: DANGER, fontSize: 14, fontFamily: FONT.bold },
