@@ -10,6 +10,7 @@ import { categoryIcon, categoryLabel } from '@/constants/recipes';
 import { averageStars } from '@/utils/recipes';
 import type { Recipe } from '@/types';
 import { RatingSummary, StarInput } from './StarRating';
+import { CookMode } from './CookMode';
 import { PRIMARY, DANGER, FONT } from '@/constants/theme';
 
 const REPORT_REASONS = [
@@ -37,11 +38,13 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
   const [message, setMessage] = useState<{ kind: 'ok' | 'error'; text: string } | null>(null);
   const [reporting, setReporting] = useState(false);
   const [reportBusy, setReportBusy] = useState(false);
+  const [cooking, setCooking] = useState(false);
 
   const recipeId = recipe?.id;
   useEffect(() => {
     setMessage(null);
     setReporting(false);
+    setCooking(false);
     if (recipeId) loadMyRating(recipeId);
     // loadMyRating change quand une note arrive : on ne recharge qu'au changement de recette.
     // eslint-disable-next-line react-hooks/exhaustive-deps
@@ -141,6 +144,7 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
 
   return (
     <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+      {cooking && <CookMode recipe={recipe} onClose={() => setCooking(false)} />}
       <SafeAreaView style={[styles.safeArea, { backgroundColor: background }]}>
         <View style={styles.header}>
           <View style={styles.eyebrowRow}>
@@ -184,14 +188,26 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
             </View>
           )}
 
-          <TouchableOpacity
-            style={[styles.addBtn, inPantry && styles.addBtnDone]}
-            onPress={onAdd}
-            disabled={inPantry}
-          >
-            <Ionicons name={inPantry ? 'checkmark-circle' : 'add-circle'} size={20} color="#fff" />
-            <Text style={styles.addBtnText}>{inPantry ? 'Dans mes plats' : 'Ajouter à mes plats'}</Text>
-          </TouchableOpacity>
+          <View style={styles.mainActions}>
+            <TouchableOpacity
+              style={[styles.cookBtn, { backgroundColor: th.primary }]}
+              onPress={() => setCooking(true)}
+              accessibilityRole="button"
+              accessibilityHint="Une étape par écran, l'écran reste allumé"
+            >
+              <Ionicons name="play" size={18} color={th.onPrimary} />
+              <Text style={[styles.cookBtnText, { color: th.onPrimary }]}>Cuisiner</Text>
+            </TouchableOpacity>
+            <TouchableOpacity
+              style={[styles.pantryBtn, { borderColor: inPantry ? th.border : th.primary }]}
+              onPress={onAdd}
+              disabled={inPantry}
+              accessibilityRole="button"
+            >
+              <Ionicons name={inPantry ? 'checkmark-circle' : 'add-circle-outline'} size={18} color={inPantry ? th.successText : th.accentText} />
+              <Text style={[styles.pantryBtnText, { color: inPantry ? th.subText : th.accentText }]}>{inPantry ? 'Dans mes plats' : 'Ajouter à mes plats'}</Text>
+            </TouchableOpacity>
+          </View>
 
           {message && (
             <View style={[styles.messageBox, message.kind === 'error' ? styles.messageError : styles.messageOk]}>
@@ -318,9 +334,11 @@ const styles = StyleSheet.create({
   warnBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fffbeb', borderColor: '#fde68a', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 14 },
   warnText: { flex: 1, color: '#92400e', fontSize: 13, lineHeight: 18, fontFamily: FONT.semibold },
 
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 15, marginTop: 18 },
-  addBtnDone: { backgroundColor: '#7A685D' },
-  addBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
+  mainActions: { flexDirection: 'row', gap: 10, marginTop: 18 },
+  cookBtn: { flex: 1, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999 },
+  cookBtnText: { fontSize: 16, fontFamily: FONT.bold },
+  pantryBtn: { flex: 1.3, height: 52, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 10 },
+  pantryBtnText: { fontSize: 14, fontFamily: FONT.bold },
 
   messageBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 12 },
   messageOk: { backgroundColor: '#E3F4E7', borderColor: '#B6E2C1' },
