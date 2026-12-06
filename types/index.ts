@@ -69,6 +69,8 @@ export interface Ingredient {
   id: string;
   dishId: string;
   name: string;
+  /** Texte libre repris de la recette : "200 g", "2 gousses"... */
+  quantity?: string;
 }
 
 export interface DayPlan {

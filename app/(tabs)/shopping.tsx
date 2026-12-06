@@ -1,4 +1,4 @@
-import { useMemo, useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Alert, ScrollView, Text, View, StyleSheet, TouchableOpacity, TextInput, KeyboardAvoidingView, Platform } from "react-native";
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
@@ -7,6 +7,11 @@ import { useApp, CleanItem, ExtendedShoppingItem } from "@/context/AppContext";
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { buildShoppingListText, shareText } from "@/utils/share";
 import { getUpcomingDateKeys } from "@/utils/date";
+import { foodDetails } from "@/utils/shopping";
+import { normalizeIngredientName } from "@/utils/helpers";
+import { AISLES, AisleId, aisleFor } from "@/utils/aisles";
+import { useRecipes } from "@/context/RecipesContext";
+import type { RecipeCategory } from "@/types";
 import { FONT } from '@/constants/theme';
 
 export default function ShoppingScreen() {
@@ -39,7 +44,7 @@ export default function ShoppingScreen() {
 
   const handleShare = () => {
     if (data.shoppingList.length === 0) { Alert.alert("Liste vide", "Génère ta liste de courses avant de la partager."); return; }
-    shareText(buildShoppingListText(data));
+    shareText(buildShoppingListText(data, details));
   };
 
   const reserveItems = useMemo(() => {
@@ -47,20 +52,21 @@ export default function ShoppingScreen() {
     return recurring.filter((name) => !data.shoppingList.some((item) => item.name.toLowerCase() === name.toLowerCase() && !item.checked));
   }, [data.recurringExtras, data.shoppingList]);
 
-  const ingredientToDishesMap = useMemo(() => {
-    const map: Record<string, string[]> = {};
-    const plannedDishIds = upcomingKeys.flatMap((k) => data.weekPlan[k] ?? []).map((p) => p.dishId);
-    plannedDishIds.forEach((dishId) => {
-      const dish = data.dishes.find((d) => d.id === dishId);
-      if (!dish) return;
-      data.ingredients.filter((i) => i.dishId === dishId).forEach((ing) => {
-        const name = ing.name.toLowerCase().trim();
-        if (!map[name]) map[name] = [];
-        if (!map[name].includes(dish.name)) map[name].push(dish.name);
-      });
-    });
-    return map;
-  }, [upcomingKeys, data.weekPlan, data.dishes, data.ingredients]);
+  // Quantites et plats concernes ; les recettes de la communaute doivent etre
+  // chargees pour retrouver les quantites des plats qui en viennent.
+  const { getRecipe, ensureLoaded } = useRecipes();
+  useEffect(() => { ensureLoaded(); }, [ensureLoaded]);
+  const details = useMemo(() => foodDetails(data, getRecipe), [data, getRecipe]);
+
+  // Articles a prendre, ranges par rayon dans l'ordre du magasin.
+  const byAisle = useMemo(() => {
+    const groups = new Map<AisleId, typeof foodTodo>();
+    for (const item of foodTodo) {
+      const aisle = aisleFor(item.name);
+      groups.set(aisle, [...(groups.get(aisle) ?? []), item]);
+    }
+    return AISLES.filter((a) => groups.has(a.id)).map((a) => ({ aisle: a, items: groups.get(a.id)! }));
+  }, [foodTodo]);
 
   const handleGenerate = () => {
     if (plannedCount === 0) { Alert.alert("Semaine vide", "Planifie au moins un repas dans l'onglet Semainier avant de générer la liste."); return; }
@@ -149,41 +155,47 @@ export default function ShoppingScreen() {
             </View>
           )}
 
-          {/* CÔTÉ CUISINE */}
-          {foodTodo.length > 0 && (
-            <View style={[styles.section, { backgroundColor: c.card }]}>
-              <View style={styles.sectionHeader}>
-                <View style={[styles.sectionIcon, { backgroundColor: c.forRecipeCategory('vegetarien').bg }]}>
-                  <Ionicons name="restaurant" size={15} color={c.forRecipeCategory('vegetarien').fg} />
+          {/* CÔTÉ CUISINE, PAR RAYON */}
+          {byAisle.map(({ aisle, items }) => {
+            const look = AISLE_COLORS[aisle.id] ? c.forRecipeCategory(AISLE_COLORS[aisle.id]!) : { bg: c.accentSoft, fg: c.accentText };
+            return (
+              <View key={aisle.id} style={[styles.section, { backgroundColor: c.card }]}>
+                <View style={styles.sectionHeader}>
+                  <View style={[styles.sectionIcon, { backgroundColor: look.bg }]}>
+                    <Ionicons name={aisle.icon as any} size={15} color={look.fg} />
+                  </View>
+                  <Text style={[styles.sectionTitle, { color: look.fg }]}>{aisle.label.toUpperCase()}</Text>
+                  <Text style={[styles.sectionCount, { color: c.subText }]}>{items.length}</Text>
                 </View>
-                <Text style={[styles.sectionTitle, { color: c.forRecipeCategory('vegetarien').fg }]}>CÔTÉ CUISINE</Text>
-                <Text style={[styles.sectionCount, { color: c.subText }]}>{foodTodo.length} à prendre</Text>
+                {items.map((item, index) => {
+                  const detail = details.get(normalizeIngredientName(item.name));
+                  const dishes = detail?.dishes ?? [];
+                  return (
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}
+                      onPress={() => toggleShoppingItem(item.id)}
+                      activeOpacity={0.6}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: false }}
+                      accessibilityLabel={`${item.name}${detail?.quantity ? `, ${detail.quantity}` : ''}`}
+                    >
+                      <Checkbox checked={false} />
+                      <View style={styles.itemTextContent}>
+                        <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
+                        {dishes.length > 0 && (
+                          <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>
+                            {dishes.length > 2 ? `${dishes.length} plats` : dishes.join(' · ')}
+                          </Text>
+                        )}
+                      </View>
+                      {detail?.quantity && <Text style={[styles.itemQty, { color: c.subText }]}>{detail.quantity}</Text>}
+                    </TouchableOpacity>
+                  );
+                })}
               </View>
-              {foodTodo.map((item, index) => {
-                const itemDishes = ingredientToDishesMap[item.name.toLowerCase().trim()] || [];
-                return (
-                  <TouchableOpacity
-                    key={item.id}
-                    style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}
-                    onPress={() => toggleShoppingItem(item.id)}
-                    activeOpacity={0.6}
-                    accessibilityRole="checkbox"
-                    accessibilityState={{ checked: false }}
-                  >
-                    <Checkbox checked={false} />
-                    <View style={styles.itemTextContent}>
-                      <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
-                      {itemDishes.length > 0 && (
-                        <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>
-                          {itemDishes.length > 2 ? `${itemDishes.length} plats` : itemDishes.join(' · ')}
-                        </Text>
-                      )}
-                    </View>
-                  </TouchableOpacity>
-                );
-              })}
-            </View>
-          )}
+            );
+          })}
 
           {/* DÉJÀ PRIS (repliable) */}
           {foodDone.length > 0 && (
@@ -286,6 +298,17 @@ export default function ShoppingScreen() {
   );
 }
 
+/** Couleur de chaque rayon, prise dans la palette des categories. */
+const AISLE_COLORS: Partial<Record<AisleId, RecipeCategory>> = {
+  'fruits-legumes': 'vegetarien',
+  boulangerie: 'riz-cereales',
+  boucherie: 'viande',
+  frais: 'poisson',
+  epicerie: 'pates',
+  surgeles: 'rapides',
+  boissons: 'classiques',
+};
+
 const styles = StyleSheet.create({
   container: { flex: 1 },
   header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 10 },
@@ -310,7 +333,7 @@ const styles = StyleSheet.create({
   primaryBtn: { height: 48, paddingHorizontal: 22, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8 },
   primaryBtnText: { fontSize: 15, fontFamily: FONT.bold },
 
-  section: { borderRadius: 24, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4 },
+  section: { borderRadius: 24, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4, marginBottom: 12 },
   sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
   sectionIcon: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
   sectionTitle: { flex: 1, fontSize: 13, fontFamily: FONT.bold, letterSpacing: 0.4 },
@@ -323,6 +346,7 @@ const styles = StyleSheet.create({
   itemName: { fontSize: 15, fontFamily: FONT.semibold },
   itemFor: { fontSize: 12, fontFamily: FONT.regular, marginTop: 1 },
   itemNameChecked: { textDecorationLine: 'line-through' },
+  itemQty: { fontSize: 14, fontFamily: FONT.bold, marginLeft: 8, maxWidth: 120, textAlign: 'right' },
 
   doneHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6, height: 48, marginTop: 4 },
   doneHeaderText: { fontSize: 14, fontFamily: FONT.semibold },
