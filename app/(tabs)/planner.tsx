@@ -7,7 +7,7 @@ import { useApp } from "@/context/AppContext";
 import { DayPlan, Dish } from "@/types";
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { buildWeekMenuText, shareText } from "@/utils/share";
-import { WeekDay, addDays, buildWeek, getMonday, startOfDay, toDateKey } from "@/utils/date";
+import { WeekDay, addDays, buildWeek, getMonday, getWeekdayIndex, startOfDay, toDateKey } from "@/utils/date";
 import { FONT } from '@/constants/theme';
 import { WeekTemplates, TemplateWeek } from "@/components/WeekTemplates";
 
@@ -16,9 +16,9 @@ const WEEKS_AHEAD = 3;
 
 const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
 
-function weekLabel(offset: number, days: WeekDay[]): string {
-  if (offset === 0) return 'Cette semaine';
-  if (offset === 1) return 'Semaine prochaine';
+function weekLabel(offset: number, days: WeekDay[], extended: boolean): string {
+  if (offset === 0) return extended ? 'Cette semaine et la suivante' : 'Cette semaine';
+  if (offset === 1 && !extended) return 'Semaine prochaine';
   const first = days[0].date;
   const last = days[days.length - 1].date;
   return `Du ${first.getDate()} au ${last.getDate()} ${MONTHS[last.getMonth()]}`;
@@ -47,8 +47,17 @@ export default function PlannerScreen() {
   const todayKey = toDateKey(today);
   const todayStart = startOfDay(today);
 
-  // Semaine affichee ; pour la semaine en cours, seuls les jours a venir.
-  const week = useMemo(() => buildWeek(addDays(getMonday(today), 7 * weekOffset)), [today, weekOffset]);
+  // Du vendredi au dimanche, la premiere vue couvre aussi la semaine suivante :
+  // c'est le moment ou l'on prepare la semaine qui vient.
+  const extended = getWeekdayIndex(today) >= 4;
+  // Jours affiches ; pour la premiere vue, seuls les jours a venir.
+  const week = useMemo(() => {
+    const monday = getMonday(today);
+    if (weekOffset === 0) {
+      return extended ? [...buildWeek(monday), ...buildWeek(addDays(monday, 7))] : buildWeek(monday);
+    }
+    return buildWeek(addDays(monday, 7 * (weekOffset + (extended ? 1 : 0))));
+  }, [today, weekOffset, extended]);
   const visibleDays = useMemo(
     () => week.filter((d) => d.date.getTime() >= todayStart.getTime()),
     [week, todayStart]
@@ -299,7 +308,7 @@ export default function PlannerScreen() {
             <Ionicons name="chevron-back" size={22} color={weekOffset === 0 ? c.border : c.text} />
           </TouchableOpacity>
           <View style={{ alignItems: 'center' }}>
-            <Text style={[styles.weekLabel, { color: c.text }]}>{weekLabel(weekOffset, week)}</Text>
+            <Text style={[styles.weekLabel, { color: c.text }]}>{weekLabel(weekOffset, week, extended)}</Text>
             <Text style={[styles.weekSub, { color: c.subText }]}>
               {plannedCount} repas prévu{plannedCount > 1 ? 's' : ''} sur {visibleDays.length} jour{visibleDays.length > 1 ? 's' : ''}
             </Text>
@@ -322,7 +331,15 @@ export default function PlannerScreen() {
           ))}
         </View>
 
-        {visibleDays.map((day) => renderDay(day))}
+        {visibleDays.map((day, i) => (
+          // Dans la vue de fin de semaine, un intertitre marque le debut de la suivante.
+          i > 0 && getWeekdayIndex(day.date) === 0 ? (
+            <View key={`sep-${day.dateKey}`}>
+              <Text style={[styles.weekSeparator, { color: c.subText }]}>SEMAINE PROCHAINE</Text>
+              {renderDay(day)}
+            </View>
+          ) : renderDay(day)
+        ))}
 
         {plannedCount > 0 && (
           <TouchableOpacity style={[styles.resetButton, { borderColor: c.border }]} onPress={handleReset} accessibilityRole="button">
@@ -374,6 +391,7 @@ const styles = StyleSheet.create({
   balanceSeg: { flex: 1, borderRadius: 999 },
 
   dayBlock: { marginBottom: 8 },
+  weekSeparator: { fontSize: 12, fontFamily: FONT.bold, letterSpacing: 0.8, marginTop: 12, marginBottom: 10, marginLeft: 4 },
   dayRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
   dateCol: { width: 44, alignItems: 'center', paddingTop: 10 },
   dateShort: { fontSize: 12, fontFamily: FONT.semibold },
