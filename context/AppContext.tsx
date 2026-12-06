@@ -19,6 +19,36 @@ export interface CleanItem {
   isExtra: boolean;
 }
 
+/**
+ * Le plat du foyer qui correspond a une recette du catalogue : celui qui
+ * existe deja, ou un nouveau, range dans la categorie du foyer qui correspond
+ * ("Viandes" pour une recette "Viande"), creee au besoin.
+ */
+function withRecipeDish<T extends AppData>(prev: T, recipe: Recipe, newDishId: string): { data: T; dishId: string; categoryId: string } {
+  const existing = prev.dishes.find((d) => d.recipeId === recipe.id);
+  if (existing) return { data: prev, dishId: existing.id, categoryId: existing.categoryId };
+
+  let categories = prev.categories;
+  let categoryId = findPantryCategory(prev.categories, recipe.category)?.id;
+  if (!categoryId) {
+    categoryId = generateId("cat");
+    categories = [...categories, { id: categoryId, name: categoryLabel(recipe.category) }];
+  }
+  return {
+    dishId: newDishId,
+    categoryId,
+    data: {
+      ...prev,
+      categories,
+      dishes: [...prev.dishes, { id: newDishId, categoryId, name: recipe.title, recipeId: recipe.id }],
+      ingredients: [
+        ...prev.ingredients,
+        ...recipe.ingredients.map((i) => ({ id: generateId("ing"), dishId: newDishId, name: i.name })),
+      ],
+    },
+  };
+}
+
 interface AppContextValue {
   data: ExtendedAppData;
   loading: boolean;
@@ -37,6 +67,8 @@ interface AppContextValue {
    * Renvoie l'identifiant du plat (existant si la recette etait deja ajoutee).
    */
   addRecipeToPantry: (recipe: Recipe) => { dishId: string; alreadyThere: boolean };
+  /** Prevoit une recette du catalogue ce jour-la, en l'ajoutant au garde-manger si besoin. */
+  planRecipe: (dateKey: string, recipe: Recipe, replaceIndex?: number) => void;
   /** Ajoute un repas au jour, ou le remplace si un index est fourni. */
   addDayPlan: (dateKey: string, plan: DayPlan, replaceIndex?: number) => void;
   /** Retire un repas precis du jour. */
@@ -305,29 +337,22 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (existing) return { dishId: existing.id, alreadyThere: true };
 
     const dishId = generateId("dish");
-    persist((prev) => {
-      if (prev.dishes.some((d) => d.recipeId === recipe.id)) return prev;
-
-      // On range le plat dans la categorie du foyer qui correspond ("Viandes"
-      // pour une recette "Viande"), ou on la cree si le foyer n'en a pas.
-      let categories = prev.categories;
-      let categoryId = findPantryCategory(prev.categories, recipe.category)?.id;
-      if (!categoryId) {
-        categoryId = generateId("cat");
-        categories = [...categories, { id: categoryId, name: categoryLabel(recipe.category) }];
-      }
-
-      return {
-        ...prev,
-        categories,
-        dishes: [...prev.dishes, { id: dishId, categoryId, name: recipe.title, recipeId: recipe.id }],
-        ingredients: [
-          ...prev.ingredients,
-          ...recipe.ingredients.map((i) => ({ id: generateId("ing"), dishId, name: i.name })),
-        ],
-      };
-    });
+    persist((prev) => withRecipeDish(prev, recipe, dishId).data);
     return { dishId, alreadyThere: false };
+  }, [persist]);
+
+  const planRecipe = useCallback((dateKey: string, recipe: Recipe, replaceIndex?: number) => {
+    // Un seul enregistrement : le plat entre au garde-manger (s'il n'y est pas
+    // deja) et prend place dans la journee.
+    persist((prev) => {
+      const { data: withDish, dishId, categoryId } = withRecipeDish(prev, recipe, generateId("dish"));
+      const current = withDish.weekPlan[dateKey] ?? [];
+      const next = [...current];
+      const plan = { categoryId, dishId };
+      if (replaceIndex !== undefined && replaceIndex >= 0 && replaceIndex < next.length) next[replaceIndex] = plan;
+      else next.push(plan);
+      return keepListInSync({ ...withDish, weekPlan: { ...withDish.weekPlan, [dateKey]: next } });
+    });
   }, [persist]);
 
   const writeDay = useCallback((dateKey: string, next: DayPlan[]) => {
@@ -596,7 +621,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     if (!data) return null;
     return {
       data, loading, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish,
-      addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
+      addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, planRecipe, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
       removeShoppingItem, addExtraItem, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
       addEvent, updateEvent, deleteEvent, deleteOccurrence, addComment, deleteComment,
       toggleFavoriteRecipe, saveWeekTemplate, applyWeekTemplate, deleteWeekTemplate,
@@ -604,7 +629,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     };
   }, [
     data, loading, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish,
-    addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
+    addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, planRecipe, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
     removeShoppingItem, addExtraItem, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
     addEvent, updateEvent, deleteEvent, deleteOccurrence, addComment, deleteComment,
     toggleFavoriteRecipe, saveWeekTemplate, applyWeekTemplate, deleteWeekTemplate,
