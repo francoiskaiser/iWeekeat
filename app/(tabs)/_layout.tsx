@@ -3,59 +3,55 @@ import { Ionicons } from "@expo/vector-icons";
 import { StyleSheet, View, Text, TouchableOpacity } from "react-native";
 import { useSafeAreaInsets } from "react-native-safe-area-context";
 import { AppProvider } from "@/context/AppContext";
-import { useTheme } from "@/context/ThemeContext";
-import { PRIMARY } from '@/constants/theme';
-
-const ACCENT = PRIMARY;
+import { useThemeColors } from "@/hooks/useThemeColors";
+import { FONT } from '@/constants/theme';
 
 // Config des onglets : nom de route -> icône + libellé
 const TABS: Record<string, { icon: any; label: string }> = {
   index: { icon: "home", label: "Accueil" },
   calendar: { icon: "calendar", label: "Agenda" },
   planner: { icon: "restaurant", label: "Semainier" },
-  edit: { icon: "list", label: "Plats" },
+  edit: { icon: "book", label: "Plats" },
   shopping: { icon: "cart", label: "Courses" },
 };
 
-// Barre de navigation personnalisée — style "pastille active extensible"
+// Barre de navigation a la maniere d'Android : cinq onglets dont le nom reste
+// toujours visible, et une pilule derriere l'icone de l'onglet actif.
 function CustomTabBar({ state, navigation }: any) {
   const insets = useSafeAreaInsets();
-  const { isDarkMode } = useTheme();
-  const barBg = isDarkMode ? "#334155" : "#ffffff";
-  // Icones inactives : contraste 3:1 minimum sur le fond de la barre.
-  const inactive = isDarkMode ? "#94a3b8" : "#64748b";
+  const c = useThemeColors();
 
   return (
-    <View style={[styles.wrapper, { bottom: insets.bottom > 0 ? insets.bottom + 4 : 18 }]} pointerEvents="box-none">
-      <View style={[styles.bar, { backgroundColor: barBg }]}>
-        {state.routes
-          .filter((route: any) => TABS[route.name])
-          .map((route: any) => {
-            const cfg = TABS[route.name];
-            const routeIndex = state.routes.findIndex((r: any) => r.key === route.key);
-            const isFocused = state.index === routeIndex;
+    <View style={[styles.bar, { backgroundColor: c.card, borderTopColor: c.border, paddingBottom: Math.max(insets.bottom, 10) }]}>
+      {state.routes
+        .filter((route: any) => TABS[route.name])
+        .map((route: any) => {
+          const cfg = TABS[route.name];
+          const routeIndex = state.routes.findIndex((r: any) => r.key === route.key);
+          const isFocused = state.index === routeIndex;
 
-            const onPress = () => {
-              const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
-              if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
-            };
+          const onPress = () => {
+            const event = navigation.emit({ type: "tabPress", target: route.key, canPreventDefault: true });
+            if (!isFocused && !event.defaultPrevented) navigation.navigate(route.name);
+          };
 
-            return (
-              <TouchableOpacity
-                key={route.key}
-                accessibilityRole="button"
-                accessibilityState={isFocused ? { selected: true } : {}}
-                accessibilityLabel={cfg.label}
-                onPress={onPress}
-                activeOpacity={0.8}
-                style={[styles.item, isFocused && styles.itemActive]}
-              >
-                <Ionicons name={isFocused ? cfg.icon : `${cfg.icon}-outline`} size={22} color={isFocused ? "#fff" : inactive} />
-                {isFocused && <Text style={styles.label}>{cfg.label}</Text>}
-              </TouchableOpacity>
-            );
-          })}
-      </View>
+          return (
+            <TouchableOpacity
+              key={route.key}
+              accessibilityRole="tab"
+              accessibilityState={isFocused ? { selected: true } : {}}
+              accessibilityLabel={cfg.label}
+              onPress={onPress}
+              activeOpacity={0.8}
+              style={styles.item}
+            >
+              <View style={[styles.pill, isFocused && { backgroundColor: c.activePill }]}>
+                <Ionicons name={isFocused ? cfg.icon : `${cfg.icon}-outline`} size={22} color={isFocused ? c.onActivePill : c.subText} />
+              </View>
+              <Text style={[styles.label, { color: isFocused ? c.text : c.subText, fontFamily: isFocused ? FONT.bold : FONT.semibold }]}>{cfg.label}</Text>
+            </TouchableOpacity>
+          );
+        })}
     </View>
   );
 }
@@ -75,35 +71,8 @@ export default function TabsLayout() {
 }
 
 const styles = StyleSheet.create({
-  wrapper: { position: "absolute", left: 16, right: 16 },
-  bar: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "space-between",
-    height: 62,
-    borderRadius: 22,
-    paddingHorizontal: 10,
-    elevation: 10,
-    shadowColor: ACCENT,
-    shadowOpacity: 0.16,
-    shadowRadius: 20,
-    shadowOffset: { width: 0, height: 10 },
-  },
-  // Espacements resserres : avec cinq onglets, la pastille active plus quatre
-  // icones doivent tenir sur un ecran de 360 px de large.
-  item: {
-    flexDirection: "row",
-    alignItems: "center",
-    justifyContent: "center",
-    height: 44,
-    borderRadius: 22,
-    paddingHorizontal: 9,
-    gap: 0,
-  },
-  itemActive: {
-    backgroundColor: ACCENT,
-    paddingHorizontal: 13,
-    gap: 6,
-  },
-  label: { color: "#fff", fontWeight: "800", fontSize: 12 },
+  bar: { flexDirection: "row", borderTopWidth: 1, paddingTop: 10, paddingHorizontal: 4 },
+  item: { flex: 1, alignItems: "center", gap: 4, minHeight: 52 },
+  pill: { width: 56, height: 32, borderRadius: 999, alignItems: "center", justifyContent: "center" },
+  label: { fontSize: 12 },
 });

@@ -7,10 +7,11 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { authErrorMessage, useAuth } from '@/context/AuthContext';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { PRIMARY, DANGER } from '@/constants/theme';
+import { PRIMARY, FONT } from '@/constants/theme';
 
 export default function LoginScreen() {
   const { accent, successText } = useThemeColors();
+  const th = useThemeColors();
   const { signIn, signUp, resetPassword } = useAuth();
   const { isDarkMode, background, text, subText, card, border } = useThemeColors();
 
@@ -22,7 +23,7 @@ export default function LoginScreen() {
   const [error, setError] = useState<string | null>(null);
   const [notice, setNotice] = useState<string | null>(null);
 
-  const inputBg = isDarkMode ? '#0f172a' : '#fff';
+  const inputBg = isDarkMode ? '#17110D' : '#fff';
 
   const switchMode = () => {
     setIsLogin((v) => !v);
@@ -84,11 +85,11 @@ export default function LoginScreen() {
           <View style={styles.formContainer}>
             {!isLogin && (
               <View style={[styles.inputGroup, { backgroundColor: inputBg, borderColor: border }]}>
-                <Ionicons name="person-outline" size={20} color="#94a3b8" style={styles.inputIcon} />
+                <Ionicons name="person-outline" size={20} color={th.placeholder} style={styles.inputIcon} />
                 <TextInput
                   style={[styles.input, { color: text }]}
                   placeholder="Ton prénom"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={th.placeholder}
                   value={username}
                   onChangeText={setUsername}
                 />
@@ -96,11 +97,11 @@ export default function LoginScreen() {
             )}
 
             <View style={[styles.inputGroup, { backgroundColor: inputBg, borderColor: border }]}>
-              <Ionicons name="mail-outline" size={20} color="#94a3b8" style={styles.inputIcon} />
+              <Ionicons name="mail-outline" size={20} color={th.placeholder} style={styles.inputIcon} />
               <TextInput
                 style={[styles.input, { color: text }]}
                 placeholder="Adresse e-mail"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={th.placeholder}
                 autoCapitalize="none"
                 autoComplete="email"
                 keyboardType="email-address"
@@ -110,11 +111,11 @@ export default function LoginScreen() {
             </View>
 
             <View style={[styles.inputGroup, { backgroundColor: inputBg, borderColor: border }]}>
-              <Ionicons name="lock-closed-outline" size={20} color="#94a3b8" style={styles.inputIcon} />
+              <Ionicons name="lock-closed-outline" size={20} color={th.placeholder} style={styles.inputIcon} />
               <TextInput
                 style={[styles.input, { color: text }]}
                 placeholder="Mot de passe"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={th.placeholder}
                 secureTextEntry
                 value={password}
                 onChangeText={setPassword}
@@ -123,7 +124,7 @@ export default function LoginScreen() {
 
             {error && (
               <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={DANGER} />
+                <Ionicons name="alert-circle" size={18} color={th.danger} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
@@ -161,8 +162,8 @@ export default function LoginScreen() {
           <View style={[styles.hintCard, { backgroundColor: card, borderColor: border }]}>
             <Ionicons name="people-outline" size={18} color={accent} />
             <Text style={[styles.hintText, { color: subText }]}>
-              Apres la connexion, vous pourrez creer un foyer ou rejoindre celui de votre conjoint
-              pour partager les memes plats et la meme liste de courses.
+              Une fois connecté, tu pourras créer un foyer ou rejoindre celui d&apos;un proche
+              pour partager les mêmes plats et la même liste de courses.
             </Text>
           </View>
 
@@ -177,23 +178,23 @@ const styles = StyleSheet.create({
   scroll: { flexGrow: 1, justifyContent: 'center', paddingHorizontal: 30, paddingVertical: 40 },
   logoContainer: { alignItems: 'center', marginBottom: 40 },
   iconWrapper: { width: 90, height: 90, borderRadius: 30, backgroundColor: PRIMARY, justifyContent: 'center', alignItems: 'center', elevation: 8, shadowColor: PRIMARY, shadowOpacity: 0.4, shadowRadius: 15, shadowOffset: { width: 0, height: 8 }, marginBottom: 20 },
-  title: { fontSize: 32, fontWeight: '900', letterSpacing: -0.5 },
-  subtitle: { fontSize: 16, marginTop: 5 },
+  title: { fontSize: 32, fontFamily: FONT.display, letterSpacing: -0.5 },
+  subtitle: { fontSize: 16, fontFamily: FONT.regular, marginTop: 5 },
   formContainer: { width: '100%' },
-  inputGroup: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, marginBottom: 15, paddingHorizontal: 15, height: 55, borderWidth: 1, elevation: 2, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 10 },
+  inputGroup: { flexDirection: 'row', alignItems: 'center', borderRadius: 999, marginBottom: 15, paddingHorizontal: 15, height: 55, borderWidth: 1, elevation: 2, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 10 },
   inputIcon: { marginRight: 10 },
-  input: { flex: 1, fontSize: 16 },
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 4 },
-  errorText: { flex: 1, color: '#b91c1c', fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  noticeBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#ecfdf5', borderColor: '#a7f3d0', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 4 },
-  noticeText: { flex: 1, color: '#047857', fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  mainButton: { backgroundColor: PRIMARY, borderRadius: 16, height: 55, justifyContent: 'center', alignItems: 'center', marginTop: 10, elevation: 4, shadowColor: PRIMARY, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 5 } },
+  input: { flex: 1, fontSize: 16, fontFamily: FONT.regular },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FDE7E4', borderColor: '#F6C9C3', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 4 },
+  errorText: { flex: 1, color: '#B42318', fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
+  noticeBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#E3F4E7', borderColor: '#B6E2C1', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 4 },
+  noticeText: { flex: 1, color: '#257A3E', fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
+  mainButton: { backgroundColor: PRIMARY, borderRadius: 999, height: 52, justifyContent: 'center', alignItems: 'center', marginTop: 10,  },
   mainButtonDisabled: { opacity: 0.7 },
-  mainButtonText: { color: '#fff', fontSize: 18, fontWeight: '700' },
+  mainButtonText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
   switchButton: { marginTop: 20, alignItems: 'center' },
-  switchButtonText: { fontSize: 15, fontWeight: '600' },
+  switchButtonText: { fontSize: 15, fontFamily: FONT.semibold },
   forgotButton: { marginTop: 12, alignItems: 'center' },
-  forgotText: { fontSize: 14 },
+  forgotText: { fontSize: 14, fontFamily: FONT.regular },
   hintCard: { flexDirection: 'row', gap: 10, alignItems: 'flex-start', marginTop: 30, padding: 16, borderRadius: 16, borderWidth: 1 },
-  hintText: { flex: 1, fontSize: 13, lineHeight: 19 },
+  hintText: { flex: 1, fontSize: 13, fontFamily: FONT.regular, lineHeight: 19 },
 });

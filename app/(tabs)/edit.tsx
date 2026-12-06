@@ -11,7 +11,7 @@ import { RecipeEditor } from "@/components/recipes/RecipeEditor";
 import { guessRecipeCategory } from "@/utils/recipeCategories";
 import type { RecipeDraft } from "@/utils/recipes";
 import type { Recipe } from "@/types";
-import { BRAND, PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { PRIMARY, DANGER, FONT } from '@/constants/theme';
 
 type EditLevel = "categories" | "dishes" | "ingredients";
 
@@ -27,6 +27,7 @@ interface EditorState {
 
 export default function EditScreen() {
   const { accent } = useThemeColors();
+  const th = useThemeColors();
   const {
     isDarkMode,
     background: bgColor,
@@ -36,7 +37,7 @@ export default function EditScreen() {
     border: borderColor,
   } = useThemeColors();
 
-  const searchBg = isDarkMode ? '#0f172a' : '#f8fafc';
+  const searchBg = isDarkMode ? '#17110D' : '#FFF7F1';
 
   const { data, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish, addIngredient, updateIngredient, deleteIngredient } = useApp();
 
@@ -114,34 +115,34 @@ export default function EditScreen() {
   const Breadcrumb = () => (
     <View style={styles.breadcrumb}>
       <TouchableOpacity onPress={goToCategories} style={styles.crumb}>
-        <Ionicons name="grid" size={13} color={level === "categories" ? PRIMARY : subTextColor} />
-        <Text style={[styles.crumbText, { color: level === "categories" ? PRIMARY : subTextColor }]}>Catégories</Text>
+        <Ionicons name="grid" size={13} color={level === "categories" ? th.accentText : subTextColor} />
+        <Text style={[styles.crumbText, { color: level === "categories" ? th.accentText : subTextColor }]}>Catégories</Text>
       </TouchableOpacity>
       {selectedCategoryId && (<>
-        <Ionicons name="chevron-forward" size={13} color="#cbd5e1" />
+        <Ionicons name="chevron-forward" size={13} color={th.subText} />
         <TouchableOpacity onPress={() => goToDishes(selectedCategoryId)} style={styles.crumb}>
-          <Text style={[styles.crumbText, { color: level === "dishes" ? PRIMARY : subTextColor }]}>{selectedCategory?.name ?? "Plats"}</Text>
+          <Text style={[styles.crumbText, { color: level === "dishes" ? th.accentText : subTextColor }]}>{selectedCategory?.name ?? "Plats"}</Text>
         </TouchableOpacity>
       </>)}
       {selectedDishId && level === "ingredients" && (<>
-        <Ionicons name="chevron-forward" size={13} color="#cbd5e1" />
-        <Text style={[styles.crumbText, { color: PRIMARY }]}>{selectedDish?.name ?? "Ingr."}</Text>
+        <Ionicons name="chevron-forward" size={13} color={th.subText} />
+        <Text style={[styles.crumbText, { color: th.accentText }]}>{selectedDish?.name ?? "Ingr."}</Text>
       </>)}
     </View>
   );
 
-  const RowCard = ({ icon, title, subtitle, onPress, onDelete, chevron }: any) => (
+  const RowCard = ({ icon, title, subtitle, onPress, onDelete, chevron, look }: any) => (
     <View style={[styles.rowCard, { backgroundColor: cardBgColor }]}>
-      <TouchableOpacity style={styles.rowMain} onPress={onPress} activeOpacity={0.7}>
-        <View style={[styles.rowIcon, { backgroundColor: BRAND + '15' }]}><Ionicons name={icon} size={20} color={accent} /></View>
+      <TouchableOpacity style={styles.rowMain} onPress={onPress} activeOpacity={0.7} accessibilityRole="button">
+        <View style={[styles.rowIcon, { backgroundColor: look ? look.bg : th.accentSoft }]}><Ionicons name={look ? look.icon : icon} size={20} color={look ? look.fg : accent} /></View>
         <View style={{ flex: 1 }}>
           <Text style={[styles.rowTitle, { color: textColor }]}>{title}</Text>
           <Text style={[styles.rowSub, { color: subTextColor }]}>{subtitle}</Text>
         </View>
-        {chevron && <Ionicons name="chevron-forward" size={20} color="#cbd5e1" />}
+        {chevron && <Ionicons name="chevron-forward" size={20} color={th.subText} />}
       </TouchableOpacity>
-      <TouchableOpacity onPress={onDelete} style={styles.deleteBtn}>
-        <Ionicons name="trash-outline" size={18} color={DANGER} />
+      <TouchableOpacity onPress={onDelete} style={[styles.deleteBtn, { backgroundColor: th.dangerSoft }]} accessibilityRole="button" accessibilityLabel={`Supprimer ${title}`}>
+        <Ionicons name="trash-outline" size={18} color={th.danger} />
       </TouchableOpacity>
     </View>
   );
@@ -153,7 +154,7 @@ export default function EditScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={["top"]}>
       <View style={styles.header}>
         <View style={{ flex: 1 }}>
-          <Text style={styles.welcomeText}>{pane === "mine" ? "Garde-manger" : "Communauté"}</Text>
+          <Text style={[styles.welcomeText, { color: th.subText }]}>{pane === "mine" ? "Garde-manger" : "Communauté"}</Text>
           <Text style={[styles.title, { color: textColor }]} numberOfLines={1}>{pane === "mine" ? getTitle() : "Recettes"}</Text>
         </View>
         <View style={[styles.profileBadge, { backgroundColor: cardBgColor }]}>
@@ -161,7 +162,7 @@ export default function EditScreen() {
         </View>
       </View>
 
-      <View style={[styles.segment, { backgroundColor: isDarkMode ? '#0f172a' : '#f1f5f9' }]}>
+      <View style={[styles.segment, { backgroundColor: th.accentSoft }]}>
         {([["mine", "Mes plats", "list"], ["catalog", "Recettes", "book"]] as const).map(([id, label, icon]) => {
           const active = pane === id;
           return (
@@ -172,7 +173,7 @@ export default function EditScreen() {
               accessibilityRole="tab"
               accessibilityState={{ selected: active }}
             >
-              <Ionicons name={(active ? icon : `${icon}-outline`) as any} size={16} color={active ? PRIMARY : subTextColor} />
+              <Ionicons name={(active ? icon : `${icon}-outline`) as any} size={16} color={active ? th.accentText : subTextColor} />
               <Text style={[styles.segmentText, { color: active ? textColor : subTextColor }]}>{label}</Text>
             </TouchableOpacity>
           );
@@ -219,15 +220,15 @@ export default function EditScreen() {
 
         {/* Recherche */}
         <View style={[styles.searchBar, { backgroundColor: searchBg }]}>
-          <Ionicons name="search" size={18} color="#94a3b8" />
-          <TextInput style={[styles.searchInput, { color: textColor }]} placeholder={getSearchPlaceholder()} placeholderTextColor="#94a3b8" value={search} onChangeText={setSearch} />
-          {search.length > 0 && <TouchableOpacity onPress={() => setSearch("")}><Ionicons name="close-circle" size={18} color="#cbd5e1" /></TouchableOpacity>}
+          <Ionicons name="search" size={18} color={th.placeholder} />
+          <TextInput style={[styles.searchInput, { color: textColor }]} placeholder={getSearchPlaceholder()} placeholderTextColor={th.placeholder} value={search} onChangeText={setSearch} />
+          {search.length > 0 && <TouchableOpacity onPress={() => setSearch("")}><Ionicons name="close-circle" size={18} color={th.subText} /></TouchableOpacity>}
         </View>
 
         {/* Champ d'ajout / édition */}
-        <View style={[styles.addRow, { backgroundColor: cardBgColor, borderColor: editingId ? PRIMARY : borderColor }]}>
-          <Ionicons name={editingId ? "pencil" : "add"} size={20} color={editingId ? PRIMARY : "#94a3b8"} />
-          <TextInput ref={inputRef} style={[styles.addInput, { color: textColor }]} placeholder={getPlaceholder()} placeholderTextColor="#94a3b8" value={inputValue} onChangeText={setInputValue} onSubmitEditing={handleSubmit} returnKeyType="done" />
+        <View style={[styles.addRow, { backgroundColor: cardBgColor, borderColor: editingId ? th.accentText : borderColor }]}>
+          <Ionicons name={editingId ? "pencil" : "add"} size={20} color={editingId ? th.accentText : th.placeholder} />
+          <TextInput ref={inputRef} style={[styles.addInput, { color: textColor }]} placeholder={getPlaceholder()} placeholderTextColor={th.placeholder} value={inputValue} onChangeText={setInputValue} onSubmitEditing={handleSubmit} returnKeyType="done" />
         </View>
         <TouchableOpacity style={[styles.addBtn, !inputValue.trim() && styles.addBtnDisabled]} onPress={handleSubmit} disabled={!inputValue.trim()}>
           <Ionicons name={editingId ? "save-outline" : "add-circle"} size={20} color="#fff" />
@@ -256,13 +257,13 @@ export default function EditScreen() {
         ) : shownCategories.map((cat) => {
           const dishes = data.dishes.filter((d) => d.categoryId === cat.id);
           const ingCount = data.ingredients.filter((i) => dishes.some((d) => d.id === i.dishId)).length;
-          return <RowCard key={cat.id} icon="restaurant" title={cat.name} subtitle={`${dishes.length} plats · ${ingCount} ingrédients`} onPress={() => goToDishes(cat.id)} onDelete={() => deleteCategory(cat.id)} chevron />;
+          return <RowCard key={cat.id} icon="restaurant" title={cat.name} subtitle={`${dishes.length} plats · ${ingCount} ingrédients`} onPress={() => goToDishes(cat.id)} onDelete={() => deleteCategory(cat.id)} chevron look={th.forCategoryName(cat.name)} />;
         }))}
 
         {level === "dishes" && (shownDishes.length === 0 ? (
           <EmptyState icon="restaurant-outline" text={q ? "Aucun résultat." : "Aucun plat dans cette catégorie."} color={subTextColor} />
         ) : shownDishes.map((dish) => (
-          <RowCard key={dish.id} icon="fast-food" title={dish.name} subtitle={`${data.ingredients.filter((i) => i.dishId === dish.id).length} ingrédient(s)`} onPress={() => goToIngredients(dish.id)} onDelete={() => deleteDish(dish.id)} chevron />
+          <RowCard key={dish.id} icon="fast-food" title={dish.name} subtitle={`${data.ingredients.filter((i) => i.dishId === dish.id).length} ingrédient(s)`} onPress={() => goToIngredients(dish.id)} onDelete={() => deleteDish(dish.id)} chevron look={th.forCategoryName(selectedCategory?.name)} />
         )))}
 
         {level === "ingredients" && (shownIngredients.length === 0 ? (
@@ -316,47 +317,47 @@ function EmptyState({ icon, text, color }: { icon: any; text: string; color: str
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 25, paddingVertical: 20 },
-  welcomeText: { fontSize: 15, color: '#64748b', fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 20 },
+  welcomeText: { fontSize: 15, color: '#6E5A4E', fontFamily: FONT.semibold },
+  title: { fontSize: 32, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
   profileBadge: { padding: 11, borderRadius: 15, elevation: 2, shadowColor: PRIMARY, shadowOpacity: 0.1, shadowRadius: 10 },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 240 },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 120 },
 
   segment: { flexDirection: 'row', marginHorizontal: 20, marginBottom: 16, borderRadius: 14, padding: 4 },
-  segmentBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 11 },
-  segmentText: { fontSize: 14, fontWeight: '800' },
+  segmentBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, paddingVertical: 10, borderRadius: 999 },
+  segmentText: { fontSize: 14, fontFamily: FONT.bold },
 
   recipeActions: { flexDirection: 'row', marginBottom: 14 },
-  recipeAction: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 14, paddingHorizontal: 14, paddingVertical: 10 },
-  recipeActionText: { fontSize: 14, fontWeight: '700' },
+  recipeAction: { flexDirection: 'row', alignItems: 'center', gap: 8, borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 10 },
+  recipeActionText: { fontSize: 14, fontFamily: FONT.bold },
 
   breadcrumb: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 6, marginBottom: 14, paddingHorizontal: 4 },
   crumb: { flexDirection: 'row', alignItems: 'center', gap: 5 },
-  crumbText: { fontSize: 12, fontWeight: '700' },
+  crumbText: { fontSize: 12, fontFamily: FONT.bold },
 
   searchBar: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, paddingHorizontal: 14, height: 46, marginBottom: 14 },
-  searchInput: { flex: 1, fontSize: 14, fontWeight: '600' },
+  searchInput: { flex: 1, fontSize: 14, fontFamily: FONT.semibold },
 
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, paddingHorizontal: 15, height: 52, borderWidth: 1, marginBottom: 10 },
-  addInput: { flex: 1, fontSize: 16 },
-  addBtn: { backgroundColor: SUCCESS, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', paddingVertical: 14, borderRadius: 16, gap: 10, elevation: 4, shadowColor: SUCCESS, shadowOpacity: 0.25, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  addBtnDisabled: { backgroundColor: '#cbd5e1', shadowOpacity: 0, elevation: 0 },
-  addBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  addInput: { flex: 1, fontSize: 16, fontFamily: FONT.regular },
+  addBtn: { backgroundColor: PRIMARY, flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48, borderRadius: 999, gap: 10 },
+  addBtnDisabled: { backgroundColor: '#E6D3C6', shadowOpacity: 0, elevation: 0 },
+  addBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
   cancelBtn: { paddingVertical: 12, alignItems: 'center', marginTop: 6 },
-  cancelBtnText: { color: DANGER, fontSize: 14, fontWeight: '700' },
+  cancelBtnText: { color: DANGER, fontSize: 14, fontFamily: FONT.bold },
 
   listHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 22, marginBottom: 12, paddingHorizontal: 4 },
-  listCount: { fontSize: 15, fontWeight: '800' },
+  listCount: { fontSize: 15, fontFamily: FONT.bold },
   backLink: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  backLinkText: { fontSize: 13, fontWeight: '700' },
+  backLinkText: { fontSize: 13, fontFamily: FONT.bold },
 
   rowCard: { flexDirection: 'row', alignItems: 'center', borderRadius: 16, paddingRight: 12, marginBottom: 10, elevation: 2, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 3 } },
   rowMain: { flex: 1, flexDirection: 'row', alignItems: 'center', gap: 14, padding: 14 },
   rowIcon: { width: 42, height: 42, borderRadius: 13, alignItems: 'center', justifyContent: 'center' },
-  rowTitle: { fontSize: 16, fontWeight: '800' },
-  rowSub: { fontSize: 12, fontWeight: '500', marginTop: 2 },
-  deleteBtn: { backgroundColor: '#fef2f2', padding: 9, borderRadius: 11 },
+  rowTitle: { fontSize: 16, fontFamily: FONT.bold },
+  rowSub: { fontSize: 12, fontFamily: FONT.medium, marginTop: 2 },
+  deleteBtn: { backgroundColor: '#FDE7E4', padding: 9, borderRadius: 999 },
 
   emptyState: { padding: 40, alignItems: 'center', justifyContent: 'center' },
-  emptyText: { marginTop: 10, fontSize: 15, textAlign: 'center' },
+  emptyText: { marginTop: 10, fontSize: 15, fontFamily: FONT.regular, textAlign: 'center' },
 });

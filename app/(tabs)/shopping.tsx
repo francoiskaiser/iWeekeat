@@ -7,24 +7,10 @@ import { useApp, CleanItem, ExtendedShoppingItem } from "@/context/AppContext";
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { buildShoppingListText, shareText } from "@/utils/share";
 import { getUpcomingDateKeys } from "@/utils/date";
-import { BRAND, PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { FONT } from '@/constants/theme';
 
 export default function ShoppingScreen() {
-  const { accent, successText } = useThemeColors();
-  const {
-    isDarkMode,
-    background: bgColor,
-    text: textColor,
-    card: cardBgColor,
-    subText: subTextColor,
-    border: borderColor,
-    track: trackColor,
-  } = useThemeColors();
-
-  const inputBgColor = isDarkMode ? '#0f172a' : '#f8fafc';
-  const reserveBgColor = isDarkMode ? '#1e293b' : '#f8fafc';
-  const tagBgColor = isDarkMode ? '#475569' : '#f1f5f9';
-  const badgeBgColor = isDarkMode ? '#1e293b' : '#fff';
+  const c = useThemeColors();
 
   const { data, generateList, toggleShoppingItem, removeShoppingItem, addExtraItem, deleteExtraByName, applyCleanResults, startCleanMode } = useApp();
 
@@ -96,22 +82,33 @@ export default function ShoppingScreen() {
 
   const showCleanBtn = data.shoppingListGenerated || data.shoppingList.length > 0 || (data.recurringExtras && data.recurringExtras.length > 0);
 
+  const Checkbox = ({ checked }: { checked: boolean }) => (
+    <View style={[styles.checkbox, { borderColor: checked ? c.success : c.dashed }, checked && { backgroundColor: c.success }]}>
+      {checked && <Ionicons name="checkmark" size={16} color={c.card} />}
+    </View>
+  );
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={["top"]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: c.background }]} edges={["top"]}>
       <KeyboardAvoidingView style={{ flex: 1 }} behavior={Platform.OS === "ios" ? "padding" : "height"} keyboardVerticalOffset={Platform.OS === "ios" ? 0 : 20}>
 
         <View style={styles.header}>
-          <View>
-            <Text style={styles.welcomeText}>Au supermarché</Text>
-            <Text style={[styles.title, { color: textColor }]}>Courses</Text>
+          <View style={{ flex: 1 }}>
+            <Text style={[styles.title, { color: c.text }]}>Courses</Text>
+            <Text style={[styles.subtitle, { color: c.subText }]}>
+              {totalCount > 0 ? `${doneCount} sur ${totalCount} dans le caddie` : 'Ta liste suit le semainier'}
+            </Text>
           </View>
           <View style={styles.headerActions}>
-            <TouchableOpacity style={[styles.profileBadge, { backgroundColor: badgeBgColor }]} onPress={handleShare} activeOpacity={0.7} accessibilityRole="button" accessibilityLabel="Partager la liste de courses">
-              <Ionicons name="share-social-outline" size={22} color={accent} />
+            {showCleanBtn && (
+              <TouchableOpacity style={[styles.placardsBtn, { backgroundColor: c.text }]} onPress={startClean} activeOpacity={0.85} accessibilityRole="button" accessibilityHint="Passe la liste en revue pour retirer ce que tu as déjà">
+                <Ionicons name="file-tray-stacked-outline" size={18} color={c.background} />
+                <Text style={[styles.placardsText, { color: c.background }]}>Placards</Text>
+              </TouchableOpacity>
+            )}
+            <TouchableOpacity style={[styles.iconBtn, { backgroundColor: c.accentSoft }]} onPress={handleShare} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Partager la liste de courses">
+              <Ionicons name="share-social-outline" size={20} color={c.accentText} />
             </TouchableOpacity>
-            <View style={[styles.profileBadge, { backgroundColor: badgeBgColor }]}>
-              <Ionicons name="basket-outline" size={22} color={accent} />
-            </View>
           </View>
         </View>
 
@@ -122,82 +119,92 @@ export default function ShoppingScreen() {
           keyboardDismissMode="interactive"
           automaticallyAdjustKeyboardInsets
         >
-
-          {/* PROGRESSION CADDIE */}
           {totalCount > 0 && (
-            <View style={[styles.progressCard, { backgroundColor: cardBgColor }]}>
-              <View style={styles.progressRow}>
-                <Text style={[styles.progressTitle, { color: textColor }]}>{doneCount} sur {totalCount} dans le caddie</Text>
-                <Text style={[styles.progressPct, { color: successText }]}>{pct}%</Text>
+            <View style={styles.progressRow}>
+              <View style={[styles.progressTrack, { backgroundColor: c.track }]} accessible accessibilityLabel={`${pct} % de la liste dans le caddie`}>
+                <View style={[styles.progressFill, { width: `${pct}%`, backgroundColor: c.success }]} />
               </View>
-              <View style={[styles.progressTrack, { backgroundColor: trackColor }]}>
-                <View style={[styles.progressFill, { width: `${pct}%` }]} />
-              </View>
+              {/* Une fois creee, la liste suit le semainier toute seule ; ce bouton
+                  force une mise a jour. */}
+              <TouchableOpacity style={styles.refreshBtn} onPress={handleGenerate} accessibilityRole="button" accessibilityLabel="Actualiser la liste d'après le semainier">
+                <Ionicons name="refresh" size={18} color={c.accentText} />
+                <Text style={[styles.refreshText, { color: c.accentText }]}>Actualiser</Text>
+              </TouchableOpacity>
             </View>
           )}
 
-          {/* ACTIONS COMPACTES */}
-          <View style={styles.actionsRow}>
-            <TouchableOpacity style={styles.generateBtn} onPress={handleGenerate}>
-              <Ionicons name="sparkles" size={18} color="#fff" />
-              {/* Une fois creee, la liste suit le semainier toute seule ; le bouton
-                  sert alors a forcer une mise a jour. */}
-              <Text style={styles.generateBtnText}>{data.shoppingListGenerated ? 'Actualiser' : 'Générer'}</Text>
-            </TouchableOpacity>
-            {showCleanBtn && (
-              <TouchableOpacity style={[styles.cleanBtn, { backgroundColor: isDarkMode ? '#064e3b' : '#ecfdf5', borderColor: isDarkMode ? '#059669' : '#a7f3d0' }]} onPress={startClean}>
-                <Ionicons name="scan-outline" size={18} color={successText} />
-                <Text style={[styles.cleanBtnText, { color: successText }]}>Placards</Text>
+          {!data.shoppingListGenerated && totalCount === 0 && (
+            <View style={[styles.emptyCard, { backgroundColor: c.card }]}>
+              <View style={[styles.emptyIcon, { backgroundColor: c.accentSoft }]}>
+                <Ionicons name="cart-outline" size={28} color={c.accentText} />
+              </View>
+              <Text style={[styles.emptyTitle, { color: c.text }]}>Pas encore de liste</Text>
+              <Text style={[styles.emptyText, { color: c.subText }]}>
+                Crée-la à partir des repas prévus. Elle se mettra ensuite à jour toute seule quand le menu change.
+              </Text>
+              <TouchableOpacity style={[styles.primaryBtn, { backgroundColor: c.primary }]} onPress={handleGenerate} accessibilityRole="button">
+                <Ionicons name="sparkles" size={18} color={c.onPrimary} />
+                <Text style={[styles.primaryBtnText, { color: c.onPrimary }]}>Générer la liste</Text>
               </TouchableOpacity>
-            )}
-          </View>
-
-          {/* CÔTÉ CUISINE — À PRENDRE */}
-          {foodTodo.length > 0 && (
-            <>
-              <View style={styles.sectionHeader}>
-                <Text style={[styles.sectionTitle, { color: textColor }]}>Côté cuisine</Text>
-                <View style={styles.counterBadge}><Text style={[styles.counterText, { color: accent }]}>{foodTodo.length} à prendre</Text></View>
-              </View>
-              <View style={[styles.listCard, { backgroundColor: cardBgColor, borderColor }]}>
-                {foodTodo.map((item, index) => {
-                  const isLast = index === foodTodo.length - 1;
-                  const itemDishes = ingredientToDishesMap[item.name.toLowerCase().trim()] || [];
-                  return (
-                    <TouchableOpacity key={item.id} style={[styles.listItem, { borderBottomColor: borderColor }, isLast && { borderBottomWidth: 0 }]} onPress={() => toggleShoppingItem(item.id)} activeOpacity={0.6}>
-                      <View style={styles.checkbox} />
-                      <View style={styles.itemTextContent}>
-                        <Text style={[styles.itemName, { color: textColor }]}>{item.name}</Text>
-                        {itemDishes.length > 0 && (
-                          <View style={styles.dishTagsContainer}>
-                            {itemDishes.map((dishName, idx) => (
-                              <View key={idx} style={[styles.dishTag, { backgroundColor: tagBgColor }]}>
-                                <Text style={[styles.dishTagText, { color: subTextColor }]} numberOfLines={1}>{dishName}</Text>
-                              </View>
-                            ))}
-                          </View>
-                        )}
-                      </View>
-                    </TouchableOpacity>
-                  );
-                })}
-              </View>
-            </>
+            </View>
           )}
 
-          {/* CÔTÉ CUISINE — DÉJÀ PRIS (repliable) */}
+          {/* CÔTÉ CUISINE */}
+          {foodTodo.length > 0 && (
+            <View style={[styles.section, { backgroundColor: c.card }]}>
+              <View style={styles.sectionHeader}>
+                <View style={[styles.sectionIcon, { backgroundColor: c.forRecipeCategory('vegetarien').bg }]}>
+                  <Ionicons name="restaurant" size={15} color={c.forRecipeCategory('vegetarien').fg} />
+                </View>
+                <Text style={[styles.sectionTitle, { color: c.forRecipeCategory('vegetarien').fg }]}>CÔTÉ CUISINE</Text>
+                <Text style={[styles.sectionCount, { color: c.subText }]}>{foodTodo.length} à prendre</Text>
+              </View>
+              {foodTodo.map((item, index) => {
+                const itemDishes = ingredientToDishesMap[item.name.toLowerCase().trim()] || [];
+                return (
+                  <TouchableOpacity
+                    key={item.id}
+                    style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}
+                    onPress={() => toggleShoppingItem(item.id)}
+                    activeOpacity={0.6}
+                    accessibilityRole="checkbox"
+                    accessibilityState={{ checked: false }}
+                  >
+                    <Checkbox checked={false} />
+                    <View style={styles.itemTextContent}>
+                      <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
+                      {itemDishes.length > 0 && (
+                        <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>
+                          {itemDishes.length > 2 ? `${itemDishes.length} plats` : itemDishes.join(' · ')}
+                        </Text>
+                      )}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
+            </View>
+          )}
+
+          {/* DÉJÀ PRIS (repliable) */}
           {foodDone.length > 0 && (
             <>
-              <TouchableOpacity style={styles.doneHeader} onPress={() => setShowDone(!showDone)} activeOpacity={0.7}>
-                <Text style={[styles.doneHeaderText, { color: subTextColor }]}>✓ Déjà pris ({foodDone.length})</Text>
-                <Ionicons name={showDone ? "chevron-up" : "chevron-down"} size={16} color={subTextColor} />
+              <TouchableOpacity style={styles.doneHeader} onPress={() => setShowDone(!showDone)} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: showDone }}>
+                <Text style={[styles.doneHeaderText, { color: c.subText }]}>Déjà dans le caddie ({foodDone.length})</Text>
+                <Ionicons name={showDone ? "chevron-up" : "chevron-down"} size={18} color={c.subText} />
               </TouchableOpacity>
               {showDone && (
-                <View style={[styles.listCard, { backgroundColor: cardBgColor, borderColor, opacity: 0.75 }]}>
+                <View style={[styles.section, { backgroundColor: c.card }]}>
                   {foodDone.map((item, index) => (
-                    <TouchableOpacity key={item.id} style={[styles.listItem, { borderBottomColor: borderColor }, index === foodDone.length - 1 && { borderBottomWidth: 0 }]} onPress={() => toggleShoppingItem(item.id)} activeOpacity={0.6}>
-                      <View style={[styles.checkbox, styles.checkboxChecked]}><Ionicons name="checkmark" size={15} color="#fff" /></View>
-                      <Text style={[styles.itemName, styles.itemNameChecked]}>{item.name}</Text>
+                    <TouchableOpacity
+                      key={item.id}
+                      style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}
+                      onPress={() => toggleShoppingItem(item.id)}
+                      activeOpacity={0.6}
+                      accessibilityRole="checkbox"
+                      accessibilityState={{ checked: true }}
+                    >
+                      <Checkbox checked />
+                      <Text style={[styles.itemName, styles.itemNameChecked, { color: c.done }]}>{item.name}</Text>
                     </TouchableOpacity>
                   ))}
                 </View>
@@ -206,60 +213,69 @@ export default function ShoppingScreen() {
           )}
 
           {/* CÔTÉ MAISON */}
-          <View style={[styles.sectionHeader, { marginTop: 25 }]}>
-            <Text style={[styles.sectionTitle, { color: textColor }]}>Côté maison</Text>
-            <View style={[styles.counterBadge, { backgroundColor: isDarkMode ? '#334155' : '#64748b15' }]}>
-              <Text style={[styles.counterText, { color: accent }, { color: subTextColor }]}>{activeExtraItems.length} à acheter</Text>
+          <View style={[styles.section, { backgroundColor: c.card, marginTop: 14 }]}>
+            <View style={styles.sectionHeader}>
+              <View style={[styles.sectionIcon, { backgroundColor: c.forRecipeCategory('classiques').bg }]}>
+                <Ionicons name="home" size={15} color={c.forRecipeCategory('classiques').fg} />
+              </View>
+              <Text style={[styles.sectionTitle, { color: c.forRecipeCategory('classiques').fg }]}>CÔTÉ MAISON</Text>
+              <Text style={[styles.sectionCount, { color: c.subText }]}>{activeExtraItems.length} à acheter</Text>
             </View>
-          </View>
 
-          <View style={[styles.listCard, { backgroundColor: cardBgColor, borderColor }]}>
-            <View style={[styles.addExtraContainer, { borderBottomColor: borderColor }]}>
-              <TextInput style={[styles.addExtraInput, { backgroundColor: inputBgColor, color: textColor }]} placeholder="Ajouter un indispensable (ex. : savon)" placeholderTextColor={subTextColor} value={newExtraItem} onChangeText={setNewExtraItem} onSubmitEditing={handleAddExtra} returnKeyType="done" />
-              <TouchableOpacity style={[styles.addExtraBtn, !newExtraItem.trim() && { opacity: 0.5 }]} onPress={handleAddExtra} disabled={!newExtraItem.trim()}>
-                <Ionicons name="add" size={24} color="#fff" />
+            <View style={styles.addRow}>
+              <TextInput
+                style={[styles.addInput, { backgroundColor: c.background, color: c.text, borderColor: c.border }]}
+                placeholder="Ajouter un article (éponges, yaourts…)"
+                placeholderTextColor={c.placeholder}
+                value={newExtraItem}
+                onChangeText={setNewExtraItem}
+                onSubmitEditing={handleAddExtra}
+                returnKeyType="done"
+                accessibilityLabel="Ajouter un article"
+              />
+              <TouchableOpacity
+                style={[styles.addBtn, { backgroundColor: c.primary }, !newExtraItem.trim() && { opacity: 0.5 }]}
+                onPress={handleAddExtra}
+                disabled={!newExtraItem.trim()}
+                accessibilityRole="button"
+                accessibilityLabel="Ajouter"
+              >
+                <Ionicons name="add" size={24} color={c.onPrimary} />
               </TouchableOpacity>
             </View>
 
             {activeExtraItems.map((item) => (
-              <View key={item.id} style={[styles.listItem, { borderBottomColor: borderColor }]}>
-                <TouchableOpacity style={styles.itemLeft} onPress={() => toggleShoppingItem(item.id)} activeOpacity={0.6}>
-                  <View style={styles.checkbox} />
-                  <Text style={[styles.itemName, { color: textColor }]}>{item.name}</Text>
+              <View key={item.id} style={[styles.listItem, { borderTopColor: c.divider }]}>
+                <TouchableOpacity style={styles.itemLeft} onPress={() => toggleShoppingItem(item.id)} activeOpacity={0.6} accessibilityRole="checkbox" accessibilityState={{ checked: false }}>
+                  <Checkbox checked={false} />
+                  <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
                 </TouchableOpacity>
-                <TouchableOpacity onPress={() => removeShoppingItem(item.id)} style={styles.deleteExtraBtn}>
-                  <Ionicons name="trash-outline" size={18} color={DANGER} />
+                <TouchableOpacity onPress={() => removeShoppingItem(item.id)} style={styles.deleteBtn} accessibilityRole="button" accessibilityLabel={`Retirer ${item.name}`}>
+                  <Ionicons name="close" size={20} color={c.subText} />
                 </TouchableOpacity>
               </View>
             ))}
 
             {reserveItems.length > 0 && (
-              <View style={[styles.reserveContainer, { backgroundColor: reserveBgColor, borderTopColor: borderColor }]}>
-                <TouchableOpacity style={[styles.reserveHeader, { backgroundColor: reserveBgColor }]} onPress={() => setShowReserve(!showReserve)} activeOpacity={0.7}>
-                  <View style={styles.reserveHeaderLeft}>
-                    <Ionicons name={showReserve ? "eye-outline" : "eye-off-outline"} size={18} color="#0EA5E9" />
-                    <Text style={[styles.reserveHeaderText, { color: subTextColor }]}>Articles en réserve ({reserveItems.length})</Text>
-                  </View>
-                  <Ionicons name={showReserve ? "chevron-up" : "chevron-down"} size={18} color={subTextColor} />
+              <View style={[styles.reserveContainer, { borderTopColor: c.divider }]}>
+                <TouchableOpacity style={styles.reserveHeader} onPress={() => setShowReserve(!showReserve)} activeOpacity={0.7} accessibilityRole="button" accessibilityState={{ expanded: showReserve }}>
+                  <Text style={[styles.reserveHeaderText, { color: c.subText }]}>Habituels à racheter ({reserveItems.length})</Text>
+                  <Ionicons name={showReserve ? "chevron-up" : "chevron-down"} size={18} color={c.subText} />
                 </TouchableOpacity>
-                {showReserve && (
-                  <View style={styles.reserveList}>
-                    {reserveItems.map((name, idx) => (
-                      <View key={idx} style={[styles.reserveItem, { borderBottomColor: borderColor }]}>
-                        <Text style={[styles.reserveItemName, { color: textColor }]}>{name}</Text>
-                        <View style={styles.reserveActions}>
-                          <TouchableOpacity style={[styles.reactivateBtn, { backgroundColor: isDarkMode ? '#064e3b' : '#ecfdf5', borderColor: isDarkMode ? '#059669' : '#a7f3d0' }]} onPress={() => addExtraItem(name)}>
-                            <Ionicons name="cart-outline" size={18} color={successText} />
-                            <Text style={[styles.reactivateBtnText, { color: successText }]}>Besoin</Text>
-                          </TouchableOpacity>
-                          <TouchableOpacity style={[styles.forgetBtn, { backgroundColor: tagBgColor }]} onPress={() => deleteExtraByName(name)}>
-                            <Ionicons name="close" size={16} color={subTextColor} />
-                          </TouchableOpacity>
-                        </View>
-                      </View>
-                    ))}
+                {showReserve && reserveItems.map((name, idx) => (
+                  <View key={idx} style={[styles.reserveItem, { borderTopColor: c.divider }]}>
+                    <Text style={[styles.reserveItemName, { color: c.text }]}>{name}</Text>
+                    <View style={styles.reserveActions}>
+                      <TouchableOpacity style={[styles.reactivateBtn, { backgroundColor: c.accentSoft }]} onPress={() => addExtraItem(name)} accessibilityRole="button" accessibilityLabel={`Remettre ${name} dans la liste`}>
+                        <Ionicons name="add" size={18} color={c.accentText} />
+                        <Text style={[styles.reactivateBtnText, { color: c.accentText }]}>Besoin</Text>
+                      </TouchableOpacity>
+                      <TouchableOpacity style={styles.deleteBtn} onPress={() => deleteExtraByName(name)} accessibilityRole="button" accessibilityLabel={`Oublier ${name}`}>
+                        <Ionicons name="close" size={18} color={c.subText} />
+                      </TouchableOpacity>
+                    </View>
                   </View>
-                )}
+                ))}
               </View>
             )}
           </View>
@@ -272,60 +288,56 @@ export default function ShoppingScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 25, paddingVertical: 20 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  welcomeText: { fontSize: 15, color: '#64748b', fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
-  profileBadge: { padding: 11, borderRadius: 15, elevation: 2, shadowColor: PRIMARY, shadowOpacity: 0.1, shadowRadius: 10 },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 240 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12, gap: 10 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { fontSize: 32, fontFamily: FONT.display, letterSpacing: -0.5 },
+  subtitle: { fontSize: 14, fontFamily: FONT.semibold },
+  placardsBtn: { height: 44, paddingHorizontal: 14, borderRadius: 14, flexDirection: 'row', alignItems: 'center', gap: 6 },
+  placardsText: { fontSize: 14, fontFamily: FONT.bold },
+  iconBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 120 },
 
-  progressCard: { borderRadius: 18, padding: 16, marginBottom: 14, elevation: 1, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 8 },
-  progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  progressTitle: { fontSize: 14, fontWeight: '800' },
-  progressPct: { fontSize: 13, fontWeight: '800', color: SUCCESS },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: SUCCESS, borderRadius: 4 },
+  progressRow: { flexDirection: 'row', alignItems: 'center', gap: 10, marginBottom: 14 },
+  progressTrack: { flex: 1, height: 8, borderRadius: 999, overflow: 'hidden' },
+  progressFill: { height: '100%', borderRadius: 999 },
+  refreshBtn: { height: 44, flexDirection: 'row', alignItems: 'center', gap: 4, paddingHorizontal: 4 },
+  refreshText: { fontSize: 13, fontFamily: FONT.bold },
 
-  actionsRow: { flexDirection: 'row', gap: 10, marginBottom: 22 },
-  generateBtn: { flex: 1, backgroundColor: PRIMARY, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 14, gap: 8, elevation: 4, shadowColor: PRIMARY, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  generateBtnText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  cleanBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', paddingVertical: 14, borderRadius: 14, gap: 8, borderWidth: 1 },
-  cleanBtnText: { color: SUCCESS, fontSize: 15, fontWeight: '800' },
+  emptyCard: { borderRadius: 28, padding: 22, alignItems: 'center', marginBottom: 14 },
+  emptyIcon: { width: 56, height: 56, borderRadius: 18, alignItems: 'center', justifyContent: 'center', marginBottom: 12 },
+  emptyTitle: { fontSize: 20, fontFamily: FONT.display, marginBottom: 6 },
+  emptyText: { fontSize: 14, fontFamily: FONT.regular, lineHeight: 20, textAlign: 'center', marginBottom: 16 },
+  primaryBtn: { height: 48, paddingHorizontal: 22, borderRadius: 999, flexDirection: 'row', alignItems: 'center', gap: 8 },
+  primaryBtnText: { fontSize: 15, fontFamily: FONT.bold },
 
-  sectionHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 12, paddingHorizontal: 5 },
-  sectionTitle: { fontSize: 20, fontWeight: '800' },
-  counterBadge: { backgroundColor: BRAND + '15', paddingHorizontal: 12, paddingVertical: 6, borderRadius: 12 },
-  counterText: { color: PRIMARY, fontWeight: '700', fontSize: 13 },
+  section: { borderRadius: 24, paddingHorizontal: 14, paddingTop: 6, paddingBottom: 4 },
+  sectionHeader: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingVertical: 8 },
+  sectionIcon: { width: 26, height: 26, borderRadius: 9, alignItems: 'center', justifyContent: 'center' },
+  sectionTitle: { flex: 1, fontSize: 13, fontFamily: FONT.bold, letterSpacing: 0.4 },
+  sectionCount: { fontSize: 12, fontFamily: FONT.semibold },
 
-  listCard: { borderRadius: 20, paddingVertical: 4, elevation: 3, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 15, shadowOffset: { width: 0, height: 4 }, borderWidth: 1, overflow: 'hidden' },
-  listItem: { flexDirection: 'row', alignItems: 'center', paddingVertical: 14, paddingHorizontal: 18, borderBottomWidth: 1 },
-  itemLeft: { flexDirection: 'row', alignItems: 'center', flex: 1 },
-  checkbox: { width: 24, height: 24, borderRadius: 12, borderWidth: 2, borderColor: '#cbd5e1', alignItems: 'center', justifyContent: 'center', marginRight: 14 },
-  checkboxChecked: { backgroundColor: SUCCESS, borderColor: SUCCESS },
+  listItem: { flexDirection: 'row', alignItems: 'center', minHeight: 52, paddingVertical: 6, borderTopWidth: 1 },
+  itemLeft: { flexDirection: 'row', alignItems: 'center', flex: 1, minHeight: 44 },
+  checkbox: { width: 24, height: 24, borderRadius: 8, borderWidth: 2, alignItems: 'center', justifyContent: 'center', marginRight: 12 },
   itemTextContent: { flex: 1, justifyContent: 'center' },
-  itemName: { fontSize: 16, fontWeight: '700' },
-  itemNameChecked: { color: '#94a3b8', textDecorationLine: 'line-through', fontWeight: '600' },
-  dishTagsContainer: { flexDirection: 'row', flexWrap: 'wrap', marginTop: 6, gap: 6 },
-  dishTag: { paddingHorizontal: 8, paddingVertical: 4, borderRadius: 8 },
-  dishTagText: { fontSize: 10, fontWeight: '700', textTransform: 'uppercase' },
+  itemName: { fontSize: 15, fontFamily: FONT.semibold },
+  itemFor: { fontSize: 12, fontFamily: FONT.regular, marginTop: 1 },
+  itemNameChecked: { textDecorationLine: 'line-through' },
 
-  doneHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 8, paddingVertical: 12, marginTop: 6 },
-  doneHeaderText: { fontSize: 13, fontWeight: '700' },
+  doneHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 6, height: 48, marginTop: 4 },
+  doneHeaderText: { fontSize: 14, fontFamily: FONT.semibold },
 
-  addExtraContainer: { flexDirection: 'row', paddingHorizontal: 15, paddingVertical: 15, borderBottomWidth: 1, alignItems: 'center' },
-  addExtraInput: { flex: 1, height: 45, borderRadius: 12, paddingHorizontal: 15, fontSize: 16, marginRight: 10 },
-  addExtraBtn: { backgroundColor: PRIMARY, width: 45, height: 45, borderRadius: 12, justifyContent: 'center', alignItems: 'center' },
-  deleteExtraBtn: { padding: 8, backgroundColor: '#fef2f2', borderRadius: 10 },
+  addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 },
+  addInput: { flex: 1, height: 48, borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 16, fontSize: 14, fontFamily: FONT.regular },
+  addBtn: { width: 48, height: 48, borderRadius: 999, justifyContent: 'center', alignItems: 'center' },
+  deleteBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },
 
   reserveContainer: { borderTopWidth: 1 },
-  reserveHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', padding: 18 },
-  reserveHeaderLeft: { flexDirection: 'row', alignItems: 'center', gap: 8 },
-  reserveHeaderText: { fontSize: 15, fontWeight: '700' },
-  reserveList: { paddingVertical: 5 },
-  reserveItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingVertical: 12, paddingHorizontal: 20, borderBottomWidth: 1 },
-  reserveItemName: { fontSize: 16, fontWeight: '500' },
-  reserveActions: { flexDirection: 'row', alignItems: 'center', gap: 12 },
-  reactivateBtn: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 10, paddingVertical: 6, borderRadius: 8, gap: 4, borderWidth: 1 },
-  reactivateBtnText: { color: SUCCESS, fontSize: 13, fontWeight: '700' },
-  forgetBtn: { padding: 6, borderRadius: 8 },
+  reserveHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', height: 48 },
+  reserveHeaderText: { fontSize: 14, fontFamily: FONT.semibold },
+  reserveItem: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', minHeight: 52, borderTopWidth: 1 },
+  reserveItemName: { fontSize: 15, fontFamily: FONT.medium, flex: 1 },
+  reserveActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
+  reactivateBtn: { height: 36, flexDirection: 'row', alignItems: 'center', paddingHorizontal: 12, borderRadius: 999, gap: 4 },
+  reactivateBtnText: { fontSize: 13, fontFamily: FONT.bold },
 });

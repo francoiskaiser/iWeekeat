@@ -1,6 +1,7 @@
 import { StyleSheet, Text, TouchableOpacity, View } from 'react-native';
 import { Ionicons } from '@expo/vector-icons';
 
+import { FONT } from '@/constants/theme';
 export const STAR_COLOR = '#F59E0B';
 
 /** Moyenne affichee en etoiles pleines, demi-etoiles et vides. */
@@ -55,7 +56,7 @@ const styles = StyleSheet.create({
   row: { flexDirection: 'row', gap: 1 },
   inputRow: { flexDirection: 'row', gap: 10 },
   summary: { flexDirection: 'row', alignItems: 'center', gap: 3 },
-  summaryValue: { fontSize: 12, fontWeight: '800' },
-  summaryCount: { fontSize: 12, fontWeight: '500' },
-  summaryEmpty: { fontSize: 12, fontWeight: '500', fontStyle: 'italic' },
+  summaryValue: { fontSize: 12, fontFamily: FONT.bold },
+  summaryCount: { fontSize: 12, fontFamily: FONT.medium },
+  summaryEmpty: { fontSize: 12, fontFamily: FONT.medium, fontStyle: 'italic' },
 });

@@ -2,7 +2,7 @@ import { Modal, StyleSheet, Text, View, TouchableOpacity, SafeAreaView } from "r
 import { Ionicons } from "@expo/vector-icons";
 import { CleanItem } from "@/context/AppContext";
 import { useThemeColors } from "@/hooks/useThemeColors";
-import { PRIMARY, SUCCESS } from '@/constants/theme';
+import { SUCCESS, FONT } from '@/constants/theme';
 
 interface CleanAssistantProps {
   visible: boolean;
@@ -22,6 +22,7 @@ export function CleanAssistant({
   onCancel,
 }: CleanAssistantProps) {
   const { background, text, subText, card, border } = useThemeColors();
+  const th = useThemeColors();
 
   if (!item) return null;
 
@@ -29,7 +30,7 @@ export function CleanAssistant({
 
   // LOGIQUE VISUELLE INTELLIGENTE
   const isFood = !item.isExtra;
-  const themeColor = isFood ? PRIMARY : "#0EA5E9"; // Orange pour la cuisine, Bleu pour la maison
+  const themeColor = isFood ? th.accentText : "#0B4A80"; // Orange pour la cuisine, Bleu pour la maison
   const iconName = isFood ? "restaurant-outline" : "home-outline";
   const questionText = isFood ? "Est-ce qu'il te reste…" : "As-tu encore du…";
   const locationText = isFood ? "dans tes placards ou ton frigo ?" : "en réserve ?";
@@ -46,7 +47,7 @@ export function CleanAssistant({
             </View>
 
             <TouchableOpacity onPress={onCancel} style={styles.closeBtn} hitSlop={{ top: 15, bottom: 15, left: 15, right: 15 }}>
-              <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+              <Ionicons name="close-circle" size={32} color={th.subText} />
             </TouchableOpacity>
           </View>
 
@@ -121,7 +122,7 @@ const styles = StyleSheet.create({
   },
   badgeText: {
     fontSize: 14,
-    fontWeight: "700",
+    fontFamily: FONT.bold,
     textTransform: 'uppercase',
     letterSpacing: 0.5,
   },
@@ -143,7 +144,7 @@ const styles = StyleSheet.create({
   },
   progressText: {
     fontSize: 14,
-    fontWeight: "600",
+    fontFamily: FONT.semibold,
     textAlign: 'right',
   },
   body: {
@@ -168,11 +169,11 @@ const styles = StyleSheet.create({
   question: {
     fontSize: 20,
     textAlign: "center",
-    fontWeight: '500',
+    fontFamily: FONT.medium,
   },
   ingredient: {
     fontSize: 36,
-    fontWeight: "800",
+    fontFamily: FONT.display,
     textAlign: "center",
     marginVertical: 15,
     letterSpacing: -0.5,
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   btnHaveItText: {
     color: '#fff',
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: FONT.bold,
   },
   btnNeedIt: {
     backgroundColor: '#fff',
@@ -208,6 +209,6 @@ const styles = StyleSheet.create({
   },
   btnNeedItText: {
     fontSize: 18,
-    fontWeight: '800',
+    fontFamily: FONT.bold,
   },
 });

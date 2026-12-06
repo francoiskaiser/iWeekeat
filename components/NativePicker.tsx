@@ -11,7 +11,7 @@ import {
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { PRIMARY, SUCCESS } from '@/constants/theme';
+import { SUCCESS, FONT } from '@/constants/theme';
 
 export interface PickerOption {
   label: string;
@@ -42,8 +42,9 @@ export const NativePicker = forwardRef<NativePickerRef, NativePickerProps>(({
 }, ref) => {
   const [modalVisible, setModalVisible] = useState(false);
   const { isDarkMode, text, subText, card, border, successText } = useThemeColors();
+  const th = useThemeColors();
   const sheetBg = card;
-  const triggerBg = isDarkMode ? '#0f172a' : '#fff';
+  const triggerBg = isDarkMode ? '#17110D' : '#fff';
 
   // Permet au composant parent (le Planificateur) de forcer l'ouverture du menu
   useImperativeHandle(ref, () => ({
@@ -72,10 +73,10 @@ export const NativePicker = forwardRef<NativePickerRef, NativePickerProps>(({
         onPress={() => enabled && setModalVisible(true)}
         activeOpacity={enabled ? 0.7 : 1}
       >
-        <Text style={[styles.triggerText, { color: selectedOption ? text : '#94a3b8' }]}>
+        <Text style={[styles.triggerText, { color: selectedOption ? text : '#7A685D' }]}>
           {selectedOption ? selectedOption.label : placeholder}
         </Text>
-        <Ionicons name="chevron-down" size={20} color={enabled ? PRIMARY : "#cbd5e1"} />
+        <Ionicons name="chevron-down" size={20} color={enabled ? th.accentText : "#E6D3C6"} />
       </TouchableOpacity>
 
       {/* LE TIROIR BOTTOM SHEET */}
@@ -93,7 +94,7 @@ export const NativePicker = forwardRef<NativePickerRef, NativePickerProps>(({
             <View style={styles.sheetHeader}>
               <Text style={[styles.sheetTitle, { color: text }]}>{label}</Text>
               <TouchableOpacity onPress={() => setModalVisible(false)} style={styles.closeButton}>
-                <Ionicons name="close-circle" size={28} color="#e2e8f0" />
+                <Ionicons name="close-circle" size={28} color="#F1E2D8" />
               </TouchableOpacity>
             </View>
 
@@ -144,7 +145,7 @@ const styles = StyleSheet.create({
   },
   label: {
     fontSize: 14,
-    fontWeight: '700',
+    fontFamily: FONT.bold,
     marginBottom: 8,
     marginLeft: 4,
     textTransform: 'uppercase',
@@ -155,12 +156,12 @@ const styles = StyleSheet.create({
     justifyContent: 'space-between',
     alignItems: 'center',
     borderWidth: 1,
-    borderRadius: 16,
+    borderRadius: 999,
     paddingHorizontal: 16,
     height: 55,
   },
   triggerText: {
-    fontSize: 16,
+    fontSize: 16, fontFamily: FONT.regular,
     flex: 1,
   },
   // --- Bottom Sheet Styles ---
@@ -170,7 +171,7 @@ const styles = StyleSheet.create({
   },
   modalBackdrop: {
     ...StyleSheet.absoluteFillObject,
-    backgroundColor: 'rgba(15, 23, 42, 0.4)', // Fond sombre transparent
+    backgroundColor: 'rgba(23, 17, 13, 0.5)', // Fond sombre transparent
   },
   bottomSheet: {
     borderTopLeftRadius: 30,
@@ -200,7 +201,7 @@ const styles = StyleSheet.create({
   },
   sheetTitle: {
     fontSize: 20,
-    fontWeight: '800',
+    fontFamily: FONT.display,
   },
   closeButton: {
     padding: 4,
@@ -216,7 +217,7 @@ const styles = StyleSheet.create({
     borderBottomWidth: 1,
   },
   optionItemSelected: {
-    backgroundColor: '#10B98110', // Fond vert très léger si sélectionné
+    backgroundColor: '#257A3E10', // Fond vert très léger si sélectionné
     borderRadius: 12,
     paddingHorizontal: 10,
     borderBottomWidth: 0,
@@ -224,17 +225,17 @@ const styles = StyleSheet.create({
   },
   optionText: {
     fontSize: 17,
-    fontWeight: '500',
+    fontFamily: FONT.medium,
   },
   optionTextSelected: {
     color: SUCCESS, // Vert Frais
-    fontWeight: '700',
+    fontFamily: FONT.bold,
   },
   emptyContainer: {
     padding: 30,
     alignItems: 'center',
   },
   emptyText: {
-    fontSize: 16,
+    fontSize: 16, fontFamily: FONT.regular,
   },
 });

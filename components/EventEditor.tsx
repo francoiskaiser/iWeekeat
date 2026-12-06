@@ -10,7 +10,7 @@ import { TimePicker } from '@/components/TimePicker';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { CalendarEvent, Recurrence } from '@/types';
 import { parseDateKey } from '@/utils/calendar';
-import { PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { PRIMARY, DANGER, FONT } from '@/constants/theme';
 
 const RECURRENCE_OPTIONS = [
   { label: 'Jamais', value: 'none' },
@@ -48,7 +48,8 @@ export function EventEditor({
   onClose, onSave, onDelete, onDeleteOccurrence, onAddComment, onDeleteComment,
 }: Props) {
   const { isDarkMode, background, text, subText, card, border, accent } = useThemeColors();
-  const inputBg = isDarkMode ? '#0f172a' : '#fff';
+  const th = useThemeColors();
+  const inputBg = isDarkMode ? '#17110D' : '#fff';
 
   const [title, setTitle] = useState('');
   const [allDay, setAllDay] = useState(true);
@@ -162,7 +163,7 @@ export function EventEditor({
               </Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+              <Ionicons name="close-circle" size={32} color={th.subText} />
             </TouchableOpacity>
           </View>
 
@@ -177,7 +178,7 @@ export function EventEditor({
             <TextInput
               style={[styles.input, { backgroundColor: inputBg, borderColor: border, color: text }]}
               placeholder="Ex : Rendez-vous dentiste"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={th.placeholder}
               value={title}
               onChangeText={setTitle}
             />
@@ -200,11 +201,11 @@ export function EventEditor({
 
             <Text style={[styles.label, { color: text }]}>Lieu (optionnel)</Text>
             <View style={[styles.inputRow, { backgroundColor: inputBg, borderColor: border }]}>
-              <Ionicons name="location-outline" size={19} color="#94a3b8" />
+              <Ionicons name="location-outline" size={19} color={th.placeholder} />
               <TextInput
                 style={[styles.inputRowText, { color: text }]}
                 placeholder="Ex : Cabinet du Dr Martin, Nancy"
-                placeholderTextColor="#94a3b8"
+                placeholderTextColor={th.placeholder}
                 value={location}
                 onChangeText={setLocation}
               />
@@ -232,7 +233,7 @@ export function EventEditor({
                     ]}
                     onPress={() => toggleMember(uid)}
                   >
-                    <View style={[styles.chipDot, { backgroundColor: active ? '#fff' : (memberColors[uid] ?? '#94a3b8') }]} />
+                    <View style={[styles.chipDot, { backgroundColor: active ? '#fff' : (memberColors[uid] ?? '#7A685D') }]} />
                     <Text style={[styles.chipText, { color: active ? '#fff' : subText }]}>
                       {uid === currentUid ? `${name} (moi)` : name}
                     </Text>
@@ -261,7 +262,7 @@ export function EventEditor({
             <TextInput
               style={[styles.input, styles.noteInput, { backgroundColor: inputBg, borderColor: border, color: text }]}
               placeholder="Adresse, précisions…"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={th.placeholder}
               multiline
               value={note}
               onChangeText={setNote}
@@ -269,7 +270,7 @@ export function EventEditor({
 
             {error && (
               <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={DANGER} />
+                <Ionicons name="alert-circle" size={18} color={th.danger} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
@@ -285,13 +286,13 @@ export function EventEditor({
 
                 {(event.comments ?? []).length === 0 ? (
                   <Text style={[styles.noComments, { color: subText }]}>
-                    Aucun message. Utilisez ce fil pour vous mettre d&apos;accord sur cet evenement.
+                    Aucun message. Utilise ce fil pour vous mettre d&apos;accord sur cet événement.
                   </Text>
                 ) : (
                   (event.comments ?? []).map((comment) => {
                     const mine = comment.uid === currentUid;
                     const author = mine ? 'Moi' : (members[comment.uid] ?? 'Membre');
-                    const color = memberColors[comment.uid] ?? '#94a3b8';
+                    const color = memberColors[comment.uid] ?? '#7A685D';
                     return (
                       <View key={comment.id} style={[styles.comment, { backgroundColor: card, borderColor: border }]}>
                         <View style={[styles.commentBar, { backgroundColor: color }]} />
@@ -311,7 +312,7 @@ export function EventEditor({
                             onPress={() => onDeleteComment(comment.id)}
                             hitSlop={{ top: 10, bottom: 10, left: 10, right: 10 }}
                           >
-                            <Ionicons name="close" size={16} color="#cbd5e1" />
+                            <Ionicons name="close" size={16} color={th.subText} />
                           </TouchableOpacity>
                         )}
                       </View>
@@ -323,7 +324,7 @@ export function EventEditor({
                   <TextInput
                     style={[styles.inputRowText, { color: text }]}
                     placeholder="Écrire un message…"
-                    placeholderTextColor="#94a3b8"
+                    placeholderTextColor={th.placeholder}
                     value={draftComment}
                     onChangeText={setDraftComment}
                     onSubmitEditing={() => { onAddComment(draftComment); setDraftComment(''); }}
@@ -344,12 +345,12 @@ export function EventEditor({
               <>
                 {isRecurring && (
                   <TouchableOpacity style={styles.deleteGhost} onPress={onDeleteOccurrence}>
-                    <Ionicons name="calendar-clear-outline" size={18} color={DANGER} />
+                    <Ionicons name="calendar-clear-outline" size={18} color={th.danger} />
                     <Text style={styles.deleteGhostText}>Supprimer cette occurrence seulement</Text>
                   </TouchableOpacity>
                 )}
                 <TouchableOpacity style={styles.deleteGhost} onPress={onDelete}>
-                  <Ionicons name="trash-outline" size={18} color={DANGER} />
+                  <Ionicons name="trash-outline" size={18} color={th.danger} />
                   <Text style={styles.deleteGhostText}>
                     {isRecurring ? 'Supprimer toute la série' : "Supprimer l'événement"}
                   </Text>
@@ -366,20 +367,20 @@ export function EventEditor({
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 14, paddingBottom: 8 },
-  eyebrow: { fontSize: 13, color: PRIMARY, fontWeight: '700', textTransform: 'capitalize' },
-  title: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  eyebrow: { fontSize: 13, color: PRIMARY, fontFamily: FONT.bold, textTransform: 'capitalize' },
+  title: { fontSize: 24, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
   scroll: { paddingHorizontal: 22, paddingBottom: 220 },
 
-  label: { fontSize: 13, fontWeight: '800', marginBottom: 7, marginTop: 16, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 15, height: 52, fontSize: 16 },
+  label: { fontSize: 13, fontFamily: FONT.bold, marginBottom: 7, marginTop: 16, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 15, height: 52, fontSize: 16, fontFamily: FONT.regular },
   timeRow: { flexDirection: 'row', gap: 12, marginTop: 16 },
   noteInput: { height: 90, paddingTop: 14, textAlignVertical: 'top' },
 
   switchRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', borderRadius: 14, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 12, marginTop: 18 },
-  switchLabel: { fontSize: 15, fontWeight: '700' },
+  switchLabel: { fontSize: 15, fontFamily: FONT.bold },
 
   inputRow: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 52 },
-  inputRowText: { flex: 1, fontSize: 16 },
+  inputRowText: { flex: 1, fontSize: 16, fontFamily: FONT.regular },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
@@ -387,25 +388,25 @@ const styles = StyleSheet.create({
   chipDot: { width: 9, height: 9, borderRadius: 5 },
 
   commentsBlock: { marginTop: 6 },
-  noComments: { fontSize: 13, lineHeight: 19, marginBottom: 12, marginHorizontal: 4 },
+  noComments: { fontSize: 13, fontFamily: FONT.regular, lineHeight: 19, marginBottom: 12, marginHorizontal: 4 },
   comment: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, borderWidth: 1, padding: 12, marginBottom: 8 },
   commentBar: { width: 3, alignSelf: 'stretch', borderRadius: 2 },
   commentHead: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 3 },
-  commentAuthor: { fontSize: 13, fontWeight: '800' },
-  commentDate: { fontSize: 11, fontWeight: '600' },
-  commentText: { fontSize: 14, lineHeight: 19 },
+  commentAuthor: { fontSize: 13, fontFamily: FONT.bold },
+  commentDate: { fontSize: 11, fontFamily: FONT.semibold },
+  commentText: { fontSize: 14, fontFamily: FONT.regular, lineHeight: 19 },
   sendBtn: { backgroundColor: PRIMARY, width: 34, height: 34, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  chipText: { fontSize: 14, fontWeight: '700' },
+  chipText: { fontSize: 14, fontFamily: FONT.bold },
 
   pickerBlock: { marginTop: 22 },
 
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 18 },
-  errorText: { flex: 1, color: '#b91c1c', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FDE7E4', borderColor: '#F6C9C3', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 18 },
+  errorText: { flex: 1, color: '#B42318', fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
 
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: SUCCESS, borderRadius: 16, paddingVertical: 16, marginTop: 26 },
-  saveBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 16, marginTop: 26 },
+  saveBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
 
-  deleteGhost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, marginTop: 10, borderRadius: 14, borderWidth: 1, borderColor: '#fecaca' },
-  deleteGhostText: { color: DANGER, fontSize: 14, fontWeight: '700' },
+  deleteGhost: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, paddingVertical: 14, marginTop: 10, borderRadius: 14, borderWidth: 1, borderColor: '#F6C9C3' },
+  deleteGhostText: { color: DANGER, fontSize: 14, fontFamily: FONT.bold },
 });

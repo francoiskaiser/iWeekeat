@@ -10,7 +10,7 @@ import { categoryIcon, categoryLabel } from '@/constants/recipes';
 import { averageStars } from '@/utils/recipes';
 import type { Recipe } from '@/types';
 import { RatingSummary, StarInput } from './StarRating';
-import { PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { PRIMARY, DANGER, FONT } from '@/constants/theme';
 
 const REPORT_REASONS = [
   'Contenu inapproprié ou offensant',
@@ -27,6 +27,7 @@ interface Props {
 
 export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
   const { accent } = useThemeColors();
+  const th = useThemeColors();
   const { isDarkMode, background, text, subText, card, border } = useThemeColors();
   const { stats, myRatings, loadMyRating, rate, report, block, remove } = useRecipes();
   const { data, addRecipeToPantry, toggleFavoriteRecipe } = useApp();
@@ -154,10 +155,10 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
               accessibilityLabel={isFavorite ? 'Retirer des favoris' : 'Ajouter aux favoris'}
               accessibilityState={{ selected: isFavorite }}
             >
-              <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={28} color={isFavorite ? '#E11D48' : '#94a3b8'} />
+              <Ionicons name={isFavorite ? 'heart' : 'heart-outline'} size={28} color={isFavorite ? '#E11D48' : '#7A685D'} />
             </TouchableOpacity>
             <TouchableOpacity onPress={onClose} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Fermer">
-              <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+              <Ionicons name="close-circle" size={32} color={th.subText} />
             </TouchableOpacity>
           </View>
         </View>
@@ -197,9 +198,9 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
               <Ionicons
                 name={message.kind === 'error' ? 'alert-circle' : 'checkmark-circle'}
                 size={18}
-                color={message.kind === 'error' ? DANGER : '#059669'}
+                color={message.kind === 'error' ? DANGER : '#257A3E'}
               />
-              <Text style={[styles.messageText, { color: message.kind === 'error' ? '#b91c1c' : '#047857' }]}>{message.text}</Text>
+              <Text style={[styles.messageText, { color: message.kind === 'error' ? '#B42318' : '#257A3E' }]}>{message.text}</Text>
             </View>
           )}
 
@@ -240,7 +241,7 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
                 <Text style={[styles.ghostText, { color: text }]}>Modifier</Text>
               </TouchableOpacity>
               <TouchableOpacity style={[styles.ghostBtn, styles.dangerBorder]} onPress={onDelete}>
-                <Ionicons name="trash-outline" size={17} color={DANGER} />
+                <Ionicons name="trash-outline" size={17} color={th.danger} />
                 <Text style={styles.dangerText}>Supprimer</Text>
               </TouchableOpacity>
             </View>
@@ -251,7 +252,7 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
               {!reporting ? (
                 <View style={styles.ownerRow}>
                   <TouchableOpacity style={[styles.ghostBtn, styles.dangerBorder]} onPress={() => setReporting(true)}>
-                    <Ionicons name="flag-outline" size={17} color={DANGER} />
+                    <Ionicons name="flag-outline" size={17} color={th.danger} />
                     <Text style={styles.dangerText}>Signaler</Text>
                   </TouchableOpacity>
                   <TouchableOpacity style={[styles.ghostBtn, { borderColor: border }]} onPress={onBlock}>
@@ -265,12 +266,12 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
                   {REPORT_REASONS.map((reason) => (
                     <TouchableOpacity
                       key={reason}
-                      style={[styles.reasonBtn, { borderColor: border, backgroundColor: isDarkMode ? '#1e293b' : '#f8fafc' }]}
+                      style={[styles.reasonBtn, { borderColor: border, backgroundColor: isDarkMode ? '#17110D' : '#FFF7F1' }]}
                       onPress={() => onReport(reason)}
                       disabled={reportBusy}
                     >
                       <Text style={[styles.reasonText, { color: text }]}>{reason}</Text>
-                      <Ionicons name="chevron-forward" size={16} color="#cbd5e1" />
+                      <Ionicons name="chevron-forward" size={16} color={th.subText} />
                     </TouchableOpacity>
                   ))}
                   {reportBusy ? (
@@ -305,51 +306,51 @@ const styles = StyleSheet.create({
   eyebrowRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   headerActions: { flexDirection: 'row', alignItems: 'center', gap: 4 },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
-  eyebrow: { fontSize: 13, color: PRIMARY, fontWeight: '700' },
+  eyebrow: { fontSize: 13, color: PRIMARY, fontFamily: FONT.bold },
   scroll: { paddingHorizontal: 22, paddingBottom: 80 },
-  title: { fontSize: 26, fontWeight: '900', letterSpacing: -0.5, marginTop: 4 },
+  title: { fontSize: 26, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 4 },
 
   metaRow: { flexDirection: 'row', alignItems: 'center', flexWrap: 'wrap', gap: 14, marginTop: 10 },
   meta: { flexDirection: 'row', alignItems: 'center', gap: 4 },
-  metaText: { fontSize: 13, fontWeight: '600' },
-  author: { fontSize: 13, marginTop: 6 },
+  metaText: { fontSize: 13, fontFamily: FONT.semibold },
+  author: { fontSize: 13, fontFamily: FONT.regular, marginTop: 6 },
 
   warnBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fffbeb', borderColor: '#fde68a', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 14 },
-  warnText: { flex: 1, color: '#92400e', fontSize: 13, lineHeight: 18, fontWeight: '600' },
+  warnText: { flex: 1, color: '#92400e', fontSize: 13, lineHeight: 18, fontFamily: FONT.semibold },
 
-  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: SUCCESS, borderRadius: 16, paddingVertical: 15, marginTop: 18 },
-  addBtnDone: { backgroundColor: '#94a3b8' },
-  addBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 15, marginTop: 18 },
+  addBtnDone: { backgroundColor: '#7A685D' },
+  addBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
 
   messageBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 12 },
-  messageOk: { backgroundColor: '#ecfdf5', borderColor: '#a7f3d0' },
-  messageError: { backgroundColor: '#fef2f2', borderColor: '#fecaca' },
-  messageText: { flex: 1, fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  messageOk: { backgroundColor: '#E3F4E7', borderColor: '#B6E2C1' },
+  messageError: { backgroundColor: '#FDE7E4', borderColor: '#F6C9C3' },
+  messageText: { flex: 1, fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
 
-  section: { fontSize: 13, fontWeight: '800', marginTop: 24, marginBottom: 10, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  card: { borderRadius: 16, borderWidth: 1, overflow: 'hidden' },
+  section: { fontSize: 13, fontFamily: FONT.bold, marginTop: 24, marginBottom: 10, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  card: { borderRadius: 20, borderWidth: 1, overflow: 'hidden' },
   ingRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 16, paddingVertical: 12, gap: 12 },
-  ingName: { flex: 1, fontSize: 15, fontWeight: '600' },
-  ingQty: { fontSize: 14, fontWeight: '600' },
+  ingName: { flex: 1, fontSize: 15, fontFamily: FONT.semibold },
+  ingQty: { fontSize: 14, fontFamily: FONT.semibold },
 
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, marginBottom: 14 },
   stepNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: PRIMARY, alignItems: 'center', justifyContent: 'center' },
-  stepNumberText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  stepText: { flex: 1, fontSize: 15, lineHeight: 22, paddingTop: 3 },
+  stepNumberText: { color: '#fff', fontFamily: FONT.bold, fontSize: 13 },
+  stepText: { flex: 1, fontSize: 15, fontFamily: FONT.regular, lineHeight: 22, paddingTop: 3 },
 
   rateCard: { alignItems: 'center', paddingVertical: 18, paddingHorizontal: 16 },
-  rateHelp: { fontSize: 12, marginTop: 10, textAlign: 'center' },
+  rateHelp: { fontSize: 12, fontFamily: FONT.regular, marginTop: 10, textAlign: 'center' },
 
   ownerRow: { flexDirection: 'row', gap: 10, marginTop: 24 },
-  ghostBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderRadius: 14, paddingVertical: 13 },
-  ghostText: { fontSize: 14, fontWeight: '700' },
-  dangerBorder: { borderColor: '#fecaca' },
-  dangerText: { color: DANGER, fontSize: 14, fontWeight: '700' },
+  ghostBtn: { flex: 1, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, borderWidth: 1, borderRadius: 999, paddingVertical: 13 },
+  ghostText: { fontSize: 14, fontFamily: FONT.bold },
+  dangerBorder: { borderColor: '#F6C9C3' },
+  dangerText: { color: DANGER, fontSize: 14, fontFamily: FONT.bold },
 
   moderation: { marginTop: 4 },
-  reportTitle: { fontSize: 15, fontWeight: '800', marginBottom: 10 },
-  reasonBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 12, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },
-  reasonText: { flex: 1, fontSize: 14, fontWeight: '600' },
+  reportTitle: { fontSize: 15, fontFamily: FONT.bold, marginBottom: 10 },
+  reasonBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderWidth: 1, borderRadius: 999, paddingHorizontal: 14, paddingVertical: 12, marginBottom: 8 },
+  reasonText: { flex: 1, fontSize: 14, fontFamily: FONT.semibold },
   cancelLink: { alignItems: 'center', paddingVertical: 10 },
-  cancelText: { fontSize: 14, fontWeight: '700' },
+  cancelText: { fontSize: 14, fontFamily: FONT.bold },
 });

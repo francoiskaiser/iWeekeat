@@ -1,19 +1,31 @@
+import { useCallback } from 'react';
 import { useTheme } from '@/context/ThemeContext';
-import { palette } from '@/constants/theme';
+import { categoryColors, palette } from '@/constants/theme';
+import { categoryLook } from '@/utils/recipeCategories';
+import type { RecipeCategory } from '@/types';
 
 export function useThemeColors() {
   const { isDarkMode } = useTheme();
+  const p = palette(isDarkMode);
+
+  /** Couleurs et icone d'une categorie du foyer, d'apres son nom. */
+  const forCategoryName = useCallback((name: string | undefined) => {
+    const look = categoryLook(name);
+    return { ...categoryColors(look.key, isDarkMode), icon: look.icon };
+  }, [isDarkMode]);
+
+  /** Couleurs d'une categorie du catalogue. */
+  const forRecipeCategory = useCallback(
+    (id: RecipeCategory) => categoryColors(id, isDarkMode),
+    [isDarkMode],
+  );
+
   return {
+    ...p,
     isDarkMode,
-    background: isDarkMode ? '#1e293b' : '#FFFBF5',
-    text: isDarkMode ? '#f8fafc' : '#1e293b',
-    subText: isDarkMode ? '#94a3b8' : '#64748b',
-    card: isDarkMode ? '#334155' : '#fff',
-    border: isDarkMode ? '#475569' : '#f1f5f9',
-    track: isDarkMode ? '#475569' : '#f1f5f9',
-    // Couleurs d'accent lisibles sur le fond du theme (voir constants/theme.ts).
-    accent: palette(isDarkMode).accentText,
-    successText: palette(isDarkMode).successText,
-    placeholder: palette(isDarkMode).placeholder,
+    // Anciens noms, encore utilises par les ecrans.
+    accent: p.accentText,
+    forCategoryName,
+    forRecipeCategory,
   };
 }

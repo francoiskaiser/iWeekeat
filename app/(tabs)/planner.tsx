@@ -4,35 +4,32 @@ import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
 import { NativePicker, NativePickerRef, PickerOption } from "@/components/NativePicker";
 import { useApp } from "@/context/AppContext";
-import { DayPlan } from "@/types";
+import { DayPlan, Dish } from "@/types";
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { buildWeekMenuText, shareText } from "@/utils/share";
-import { WeekDay, addDays, buildWeek, getMonday, getWeekdayIndex, startOfDay, toDateKey } from "@/utils/date";
-import { BRAND, PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { WeekDay, addDays, buildWeek, getMonday, startOfDay, toDateKey } from "@/utils/date";
+import { FONT } from '@/constants/theme';
 import { WeekTemplates, TemplateWeek } from "@/components/WeekTemplates";
 
-const CATEGORY_COLORS: Record<string, string> = {
-  "default": PRIMARY, "viande": PRIMARY, "végétarien": SUCCESS, "poisson": "#0EA5E9",
-};
+/** Nombre de semaines a venir que l'on peut preparer, en plus de la semaine en cours. */
+const WEEKS_AHEAD = 3;
 
-type DayInfo = { meal: string | null; catName: string | null; color: string };
+const MONTHS = ['janv.', 'févr.', 'mars', 'avr.', 'mai', 'juin', 'juil.', 'août', 'sept.', 'oct.', 'nov.', 'déc.'];
+
+function weekLabel(offset: number, days: WeekDay[]): string {
+  if (offset === 0) return 'Cette semaine';
+  if (offset === 1) return 'Semaine prochaine';
+  const first = days[0].date;
+  const last = days[days.length - 1].date;
+  return `Du ${first.getDate()} au ${last.getDate()} ${MONTHS[last.getMonth()]}`;
+}
 
 export default function PlannerScreen() {
-  const { accent, successText } = useThemeColors();
-  const {
-    isDarkMode,
-    background: bgColor,
-    text: textColor,
-    card: cardBgColor,
-    subText: subTextColor,
-    border: borderColor,
-    track: trackColor,
-  } = useThemeColors();
-
-  const dashBg = isDarkMode ? '#33415555' : 'rgba(255,255,255,0.4)';
-  const dashBorder = isDarkMode ? '#475569' : '#e2d9cf';
+  const c = useThemeColors();
+  const { forCategoryName } = c;
 
   const { data, addDayPlan, removeDayPlan, clearDay, resetWeekPlan, randomizeWeek } = useApp();
+  const [weekOffset, setWeekOffset] = useState(0);
   const [expandedDay, setExpandedDay] = useState<string | null>(null);
   // Index du repas en cours de modification ; null = ajout d'un nouveau repas.
   const [editingIndex, setEditingIndex] = useState<number | null>(null);
@@ -41,55 +38,63 @@ export default function PlannerScreen() {
   const dishPickerRef = useRef<NativePickerRef>(null);
 
   const [confirmModal, setConfirmModal] = useState({
-    visible: false, title: "", message: "", icon: "alert-circle-outline", confirmText: "Confirmer", confirmColor: PRIMARY, onConfirm: () => {},
+    visible: false, title: "", message: "", icon: "alert-circle-outline", confirmText: "Confirmer", danger: false, onConfirm: () => {},
   });
   const closeConfirmModal = () => setConfirmModal(prev => ({ ...prev, visible: false }));
   const [templatesOpen, setTemplatesOpen] = useState(false);
 
-  // --- Semaine en cours (jours restants uniquement) & semaine suivante (à partir de vendredi) ---
   const today = useMemo(() => new Date(), []);
   const todayKey = toDateKey(today);
   const todayStart = startOfDay(today);
-  const todayWeekdayIndex = getWeekdayIndex(today); // Lundi = 0 ... Dimanche = 6
 
-  const thisWeek = useMemo(() => buildWeek(getMonday(today)), [today]);
-  const visibleThisWeek = useMemo(
-    () => thisWeek.filter((d) => d.date.getTime() >= todayStart.getTime()),
-    [thisWeek, todayStart]
+  // Semaine affichee ; pour la semaine en cours, seuls les jours a venir.
+  const week = useMemo(() => buildWeek(addDays(getMonday(today), 7 * weekOffset)), [today, weekOffset]);
+  const visibleDays = useMemo(
+    () => week.filter((d) => d.date.getTime() >= todayStart.getTime()),
+    [week, todayStart]
   );
-  const showNextWeek = todayWeekdayIndex >= 4; // Vendredi, samedi, dimanche
-  const nextWeek = useMemo(() => buildWeek(addDays(getMonday(today), 7)), [today]);
 
   // Semaines proposees dans les semaines types : celle en cours (jours a venir
-  // seulement) et, en fin de semaine, la suivante.
+  // seulement) et la suivante.
   const templateWeeks = useMemo<TemplateWeek[]>(() => {
-    const weeks: TemplateWeek[] = [{
-      label: 'Cette semaine',
-      dateKeys: thisWeek.map((d) => d.dateKey),
-      allowedDateKeys: visibleThisWeek.map((d) => d.dateKey),
-    }];
-    if (showNextWeek) {
-      weeks.push({ label: 'Semaine prochaine', dateKeys: nextWeek.map((d) => d.dateKey), allowedDateKeys: nextWeek.map((d) => d.dateKey) });
-    }
-    return weeks;
-  }, [thisWeek, visibleThisWeek, nextWeek, showNextWeek]);
+    const thisWeek = buildWeek(getMonday(today));
+    const nextWeek = buildWeek(addDays(getMonday(today), 7));
+    return [
+      { label: 'Cette semaine', dateKeys: thisWeek.map((d) => d.dateKey), allowedDateKeys: thisWeek.filter((d) => d.date.getTime() >= todayStart.getTime()).map((d) => d.dateKey) },
+      { label: 'Semaine prochaine', dateKeys: nextWeek.map((d) => d.dateKey), allowedDateKeys: nextWeek.map((d) => d.dateKey) },
+    ];
+  }, [today, todayStart]);
 
-  const categoryOptions = useMemo(() => data.categories.map((c) => ({ label: c.name, value: c.id })), [data.categories]);
+  const categoryOptions = useMemo(() => data.categories.map((cat) => ({ label: cat.name, value: cat.id })), [data.categories]);
   const draftDishes = useMemo(() => data.dishes.filter((d) => d.categoryId === draftCategoryId), [data.dishes, draftCategoryId]);
   const dishOptions = useMemo(() => draftDishes.map((d) => ({ label: d.name, value: d.id })), [draftDishes]);
 
-  const plannedThisWeek = useMemo(
-    () => visibleThisWeek.filter((d) => (data.weekPlan[d.dateKey] ?? []).length > 0).length,
-    [visibleThisWeek, data.weekPlan]
+  const plannedCount = useMemo(
+    () => visibleDays.filter((d) => (data.weekPlan[d.dateKey] ?? []).length > 0).length,
+    [visibleDays, data.weekPlan]
   );
-  const plannedNextWeek = useMemo(
-    () => nextWeek.filter((d) => (data.weekPlan[d.dateKey] ?? []).length > 0).length,
-    [nextWeek, data.weekPlan]
-  );
+
+  // Idees pour un jour vide : des plats du foyer absents de la semaine
+  // affichee, toujours les memes pour un jour donne.
+  const ideasFor = (dateKey: string): Dish[] => {
+    const used = new Set(week.flatMap((d) => (data.weekPlan[d.dateKey] ?? []).map((p) => p.dishId)));
+    const pool = data.dishes.filter((d) => !used.has(d.id));
+    if (pool.length === 0) return [];
+    let seed = 0;
+    for (const ch of dateKey) seed = (seed * 31 + ch.charCodeAt(0)) >>> 0;
+    const first = pool[seed % pool.length];
+    const second = pool.length > 1 ? pool[(seed + 1 + (seed % (pool.length - 1))) % pool.length] : undefined;
+    return second && second.id !== first.id ? [first, second] : [first];
+  };
 
   const closeEditor = () => {
     setExpandedDay(null); setEditingIndex(null);
     setDraftCategoryId(""); setDraftDishId("");
+  };
+
+  const changeWeek = (delta: number) => {
+    closeEditor();
+    setWeekOffset((o) => Math.min(WEEKS_AHEAD, Math.max(0, o + delta)));
   };
 
   /** Ouvre l'editeur pour ajouter un repas a ce jour. */
@@ -129,109 +134,134 @@ export default function PlannerScreen() {
   };
 
   const handleShare = () => {
-    if (plannedThisWeek === 0) { Alert.alert("Semaine vide", "Planifie au moins un repas avant de partager le menu."); return; }
-    shareText(buildWeekMenuText(thisWeek, data));
+    if (plannedCount === 0) { Alert.alert("Semaine vide", "Planifie au moins un repas avant de partager le menu."); return; }
+    shareText(buildWeekMenuText(week, data));
   };
-  const handleRandomize = (days: WeekDay[]) => {
+  const handleRandomize = () => {
     if (data.dishes.length === 0) { Alert.alert("Pas de plats", "Ajoute d'abord quelques plats dans l'onglet Plats."); return; }
-    setConfirmModal({ visible: true, title: "Menu aléatoire", message: "Remplir automatiquement ces jours avec des plats choisis au hasard ?", icon: "dice", confirmText: "Générer", confirmColor: PRIMARY, onConfirm: () => { randomizeWeek(days.map((d) => d.dateKey)); closeConfirmModal(); } });
+    setConfirmModal({ visible: true, title: "Menu au hasard", message: "Remplir les jours affichés avec des plats choisis au hasard ?", icon: "shuffle", confirmText: "Remplir", danger: false, onConfirm: () => { randomizeWeek(visibleDays.map((d) => d.dateKey)); closeConfirmModal(); } });
   };
-  const handleReset = (days: WeekDay[]) => {
-    setConfirmModal({ visible: true, title: "Réinitialiser", message: "Effacer les repas planifiés sur cette période ?", icon: "trash-outline", confirmText: "Tout effacer", confirmColor: DANGER, onConfirm: () => { resetWeekPlan(days.map((d) => d.dateKey)); closeConfirmModal(); } });
+  const handleReset = () => {
+    setConfirmModal({ visible: true, title: "Vider la semaine", message: "Effacer les repas prévus sur les jours affichés ?", icon: "trash-outline", confirmText: "Tout effacer", danger: true, onConfirm: () => { resetWeekPlan(visibleDays.map((d) => d.dateKey)); closeConfirmModal(); } });
   };
 
-  const getMealInfo = (plan: DayPlan): DayInfo => {
-    const category = data.categories.find((c) => c.id === plan.categoryId);
+  const mealInfo = (plan: DayPlan) => {
+    const category = data.categories.find((cat) => cat.id === plan.categoryId);
     const dish = data.dishes.find((d) => d.id === plan.dishId);
-    const catNameLower = category?.name?.toLowerCase() || "default";
-    let color = CATEGORY_COLORS["default"];
-    if (catNameLower.includes("viande")) color = CATEGORY_COLORS["viande"];
-    if (catNameLower.includes("végé") || catNameLower.includes("vege")) color = CATEGORY_COLORS["végétarien"];
-    if (catNameLower.includes("poisson")) color = CATEGORY_COLORS["poisson"];
-    return { meal: dish?.name ?? "Plat inconnu", catName: category?.name ?? null, color };
+    return { name: dish?.name ?? "Plat inconnu", catName: category?.name ?? '', look: forCategoryName(category?.name) };
   };
 
-  const renderDayCard = (day: WeekDay) => {
+  // Barre d'equilibre : une couleur par jour, celle du premier repas.
+  const balance = visibleDays.map((d) => {
+    const first = (data.weekPlan[d.dateKey] ?? [])[0];
+    if (!first) return null;
+    return mealInfo(first).look.strong;
+  });
+
+  const renderDay = (day: WeekDay) => {
     const meals = data.weekPlan[day.dateKey] ?? [];
     const isToday = day.dateKey === todayKey;
     const isExpanded = expandedDay === day.dateKey;
-    const accent = isToday ? PRIMARY : borderColor;
+    const dateColor = isToday ? c.accentText : c.text;
+    const ideas = meals.length === 0 ? ideasFor(day.dateKey) : [];
 
     return (
-      <View key={day.dateKey} style={styles.cardWrapper}>
-        {meals.length > 0 ? (
-          <View
-            style={[styles.dayCard, { backgroundColor: cardBgColor, borderColor: accent, borderWidth: isToday ? 2 : 1 },
-              isToday && styles.dayCardToday, isExpanded && styles.cardExpandedActive]}
-          >
-            <View style={styles.dayCardHead}>
-              <View style={[styles.dateBadge, { backgroundColor: isToday ? BRAND + '15' : (isDarkMode ? '#1e293b' : '#f8fafc') }]}>
-                <Text style={[styles.dateShort, { color: isToday ? PRIMARY : '#94a3b8' }]}>{day.short.toUpperCase()}</Text>
-                <Text style={[styles.dateNum, { color: isToday ? PRIMARY : subTextColor }]}>{day.date.getDate()}</Text>
-              </View>
-              <Text style={[styles.dayMeta, { color: isToday ? PRIMARY : subTextColor }]}>
-                {isToday ? "AUJOURD'HUI" : day.label}
-              </Text>
-            </View>
-
-            {meals.map((plan, index) => {
-              const info = getMealInfo(plan);
-              const isEditingThis = isExpanded && editingIndex === index;
-              return (
-                <TouchableOpacity
-                  key={`${day.dateKey}-${index}`}
-                  activeOpacity={0.7}
-                  onPress={() => openDayForEdit(day.dateKey, index)}
-                  style={[styles.mealRow, { borderTopColor: borderColor }, isEditingThis && styles.mealRowActive]}
-                >
-                  <View style={[styles.dot, { backgroundColor: info.color }]} />
-                  <View style={{ flex: 1 }}>
-                    <Text style={[styles.mealName, { color: textColor }]}>{info.meal}</Text>
-                    {info.catName && (
-                      <Text style={[styles.mealCat, { color: subTextColor }]}>{info.catName}</Text>
-                    )}
-                  </View>
-                  <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
-                </TouchableOpacity>
-              );
-            })}
-
-            <TouchableOpacity
-              style={[styles.addMoreRow, { borderTopColor: borderColor }]}
-              onPress={() => openDayForAdd(day.dateKey)}
-              activeOpacity={0.7}
-            >
-              <Ionicons name="add-circle-outline" size={18} color={successText} />
-              <Text style={[styles.addMoreText, { color: successText }]}>Ajouter un autre repas</Text>
-            </TouchableOpacity>
+      <View key={day.dateKey} style={styles.dayBlock}>
+        <View style={styles.dayRow}>
+          <View style={styles.dateCol} accessible accessibilityLabel={`${isToday ? "Aujourd'hui, " : ''}${day.label} ${day.date.getDate()}`}>
+            <Text style={[styles.dateShort, { color: isToday ? c.accentText : c.subText }]}>{isToday ? 'Auj.' : day.short}</Text>
+            <Text style={[styles.dateNum, { color: dateColor }]}>{day.date.getDate()}</Text>
           </View>
-        ) : (
-          <TouchableOpacity activeOpacity={0.7} onPress={() => openDayForAdd(day.dateKey)}
-            style={[styles.emptyCard, { backgroundColor: dashBg, borderColor: isToday ? PRIMARY : dashBorder }, isExpanded && styles.cardExpandedActive]}>
-            <View style={[styles.dateBadge, { backgroundColor: cardBgColor, borderWidth: 1, borderColor }]}>
-              <Text style={[styles.dateShort, { color: '#94a3b8' }]}>{day.short.toUpperCase()}</Text>
-              <Text style={[styles.dateNum, { color: '#94a3b8' }]}>{day.date.getDate()}</Text>
+
+          {meals.length > 0 ? (
+            <View style={styles.mealsCol}>
+              {meals.map((plan, index) => {
+                const info = mealInfo(plan);
+                const editing = isExpanded && editingIndex === index;
+                return (
+                  <TouchableOpacity
+                    key={`${day.dateKey}-${index}`}
+                    activeOpacity={0.8}
+                    onPress={() => openDayForEdit(day.dateKey, index)}
+                    accessibilityRole="button"
+                    accessibilityLabel={`${info.name}, ${info.catName}. Modifier`}
+                    style={[styles.mealTile, { backgroundColor: info.look.bg }, editing && { borderColor: info.look.fg, borderWidth: 2 }]}
+                  >
+                    <Ionicons name={info.look.icon as any} size={22} color={info.look.fg} />
+                    <View style={{ flex: 1 }}>
+                      <Text style={[styles.mealName, { color: c.text }]} numberOfLines={1}>{info.name}</Text>
+                      {!!info.catName && <Text style={[styles.mealCat, { color: info.look.fg }]} numberOfLines={1}>{info.catName}</Text>}
+                    </View>
+                  </TouchableOpacity>
+                );
+              })}
             </View>
-            <Text style={styles.emptyText}>Ajouter un repas</Text>
-            <View style={styles.addBtn}><Ionicons name="add" size={20} color="#fff" /></View>
-          </TouchableOpacity>
-        )}
+          ) : (
+            <View style={[styles.emptyBox, { borderColor: c.dashed }]}>
+              <TouchableOpacity
+                style={[styles.addMealBtn, { backgroundColor: c.primary }]}
+                onPress={() => openDayForAdd(day.dateKey)}
+                activeOpacity={0.85}
+                accessibilityRole="button"
+              >
+                <Ionicons name="add" size={18} color={c.onPrimary} />
+                <Text style={[styles.addMealText, { color: c.onPrimary }]}>Ajouter un repas</Text>
+              </TouchableOpacity>
+              {ideas.length > 0 && (
+                <View style={styles.ideasRow}>
+                  <Text style={[styles.ideasLabel, { color: c.subText }]}>Idées :</Text>
+                  {ideas.map((dish) => {
+                    const look = forCategoryName(data.categories.find((cat) => cat.id === dish.categoryId)?.name);
+                    return (
+                      <TouchableOpacity
+                        key={dish.id}
+                        style={[styles.ideaChip, { borderColor: look.strong, backgroundColor: c.card }]}
+                        onPress={() => addDayPlan(day.dateKey, { categoryId: dish.categoryId, dishId: dish.id })}
+                        accessibilityRole="button"
+                        accessibilityLabel={`Prévoir ${dish.name} ce jour-là`}
+                      >
+                        <Text style={[styles.ideaText, { color: c.text }]} numberOfLines={1}>{dish.name}</Text>
+                      </TouchableOpacity>
+                    );
+                  })}
+                </View>
+              )}
+            </View>
+          )}
+
+          {meals.length > 0 && (
+            <TouchableOpacity
+              style={[styles.moreBtn, { backgroundColor: c.accentSoft }]}
+              onPress={() => openDayForAdd(day.dateKey)}
+              accessibilityRole="button"
+              accessibilityLabel={`Ajouter un autre repas le ${day.label.toLowerCase()}`}
+            >
+              <Ionicons name="add" size={20} color={c.accentText} />
+            </TouchableOpacity>
+          )}
+        </View>
 
         {isExpanded && (
-          <View style={[styles.editorContainer, { backgroundColor: cardBgColor, borderColor: accent }]}>
+          <View style={[styles.editor, { backgroundColor: c.card, borderColor: c.border }]}>
+            <Text style={[styles.editorTitle, { color: c.text }]}>
+              {editingIndex !== null ? 'Changer ce repas' : `Repas du ${day.label.toLowerCase()} ${day.date.getDate()}`}
+            </Text>
             <NativePicker label="Catégorie" selectedValue={draftCategoryId} onValueChange={handleCategoryChange} options={categoryOptions as PickerOption[]} placeholder="Choisir une catégorie" />
-            <NativePicker ref={dishPickerRef} label="Plat" selectedValue={draftDishId} onValueChange={setDraftDishId} options={dishOptions as PickerOption[]} placeholder={draftCategoryId ? "Choisir un plat" : "Sélectionne d'abord une catégorie"} enabled={!!draftCategoryId && dishOptions.length > 0} />
+            <NativePicker ref={dishPickerRef} label="Plat" selectedValue={draftDishId} onValueChange={setDraftDishId} options={dishOptions as PickerOption[]} placeholder={draftCategoryId ? "Choisir un plat" : "Choisis d'abord une catégorie"} enabled={!!draftCategoryId && dishOptions.length > 0} />
             <View style={styles.editorActions}>
-              <TouchableOpacity style={styles.btnValidate} onPress={validateDay}>
-                <Text style={styles.btnValidateText}>
+              <TouchableOpacity style={[styles.btnValidate, { backgroundColor: c.primary }]} onPress={validateDay} accessibilityRole="button">
+                <Text style={[styles.btnValidateText, { color: c.onPrimary }]}>
                   {editingIndex !== null ? 'Remplacer' : 'Ajouter'}
                 </Text>
               </TouchableOpacity>
               {meals.length > 0 && (
-                <TouchableOpacity style={styles.btnClear} onPress={removeCurrentMeal}>
-                  <Ionicons name="trash-outline" size={20} color={DANGER} />
+                <TouchableOpacity style={[styles.btnClear, { backgroundColor: c.dangerSoft }]} onPress={removeCurrentMeal} accessibilityRole="button" accessibilityLabel={editingIndex !== null ? 'Retirer ce repas' : 'Vider ce jour'}>
+                  <Ionicons name="trash-outline" size={20} color={c.danger} />
                 </TouchableOpacity>
               )}
+              <TouchableOpacity style={[styles.btnCancel, { borderColor: c.border }]} onPress={closeEditor} accessibilityRole="button" accessibilityLabel="Fermer">
+                <Ionicons name="close" size={20} color={c.subText} />
+              </TouchableOpacity>
             </View>
           </View>
         )}
@@ -239,74 +269,66 @@ export default function PlannerScreen() {
     );
   };
 
+  const iconButton = (icon: any, label: string, onPress: () => void) => (
+    <TouchableOpacity style={[styles.iconBtn, { backgroundColor: c.accentSoft }]} onPress={onPress} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel={label}>
+      <Ionicons name={icon} size={20} color={c.accentText} />
+    </TouchableOpacity>
+  );
+
   return (
-    <SafeAreaView style={[styles.container, { backgroundColor: bgColor }]} edges={["top"]}>
+    <SafeAreaView style={[styles.container, { backgroundColor: c.background }]} edges={["top"]}>
       <View style={styles.header}>
-        <View>
-          <Text style={styles.welcomeText}>Ta semaine</Text>
-          <Text style={[styles.title, { color: textColor }]}>Semainier</Text>
-        </View>
+        <Text style={[styles.title, { color: c.text }]}>Semainier</Text>
         <View style={styles.headerActions}>
-          <TouchableOpacity style={styles.diceBadge} onPress={() => setTemplatesOpen(true)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Semaines types">
-            <Ionicons name="bookmarks-outline" size={22} color="#fff" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.diceBadge} onPress={handleShare} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Partager le menu de la semaine">
-            <Ionicons name="share-social-outline" size={22} color="#fff" />
-          </TouchableOpacity>
-          <TouchableOpacity style={styles.diceBadge} onPress={() => handleRandomize(visibleThisWeek)} activeOpacity={0.8} accessibilityRole="button" accessibilityLabel="Menu aléatoire pour cette semaine">
-            <Ionicons name="dice" size={22} color="#fff" />
-          </TouchableOpacity>
+          {iconButton('bookmark-outline', 'Semaines types', () => setTemplatesOpen(true))}
+          {iconButton('shuffle', 'Menu au hasard', handleRandomize)}
+          {iconButton('share-social-outline', 'Partager le menu', handleShare)}
         </View>
       </View>
 
       <ScrollView showsVerticalScrollIndicator={false} contentContainerStyle={styles.scrollContainer}>
-
-        {/* PROGRESSION SEMAINE */}
-        <View style={[styles.progressCard, { backgroundColor: cardBgColor }]}>
-          <View style={styles.progressRow}>
-            <Text style={[styles.progressTitle, { color: textColor }]}>{plannedThisWeek} jour(s) sur {visibleThisWeek.length}</Text>
-            <Text style={[styles.progressHint, { color: accent }]}>{plannedThisWeek >= visibleThisWeek.length ? "Complet" : `${visibleThisWeek.length - plannedThisWeek} à compléter`}</Text>
+        <View style={[styles.weekNav, { backgroundColor: c.card }]}>
+          <TouchableOpacity
+            style={styles.weekArrow}
+            onPress={() => changeWeek(-1)}
+            disabled={weekOffset === 0}
+            accessibilityRole="button"
+            accessibilityLabel="Semaine précédente"
+            accessibilityState={{ disabled: weekOffset === 0 }}
+          >
+            <Ionicons name="chevron-back" size={22} color={weekOffset === 0 ? c.border : c.text} />
+          </TouchableOpacity>
+          <View style={{ alignItems: 'center' }}>
+            <Text style={[styles.weekLabel, { color: c.text }]}>{weekLabel(weekOffset, week)}</Text>
+            <Text style={[styles.weekSub, { color: c.subText }]}>
+              {plannedCount} repas prévu{plannedCount > 1 ? 's' : ''} sur {visibleDays.length} jour{visibleDays.length > 1 ? 's' : ''}
+            </Text>
           </View>
-          <View style={[styles.progressTrack, { backgroundColor: trackColor }]}>
-            <View style={[styles.progressFill, { width: `${Math.round((plannedThisWeek / visibleThisWeek.length) * 100)}%` }]} />
-          </View>
+          <TouchableOpacity
+            style={styles.weekArrow}
+            onPress={() => changeWeek(1)}
+            disabled={weekOffset === WEEKS_AHEAD}
+            accessibilityRole="button"
+            accessibilityLabel="Semaine suivante"
+            accessibilityState={{ disabled: weekOffset === WEEKS_AHEAD }}
+          >
+            <Ionicons name="chevron-forward" size={22} color={weekOffset === WEEKS_AHEAD ? c.border : c.text} />
+          </TouchableOpacity>
         </View>
 
-        {visibleThisWeek.map((day) => renderDayCard(day))}
+        <View style={styles.balance} accessible accessibilityLabel={`Équilibre de la semaine : ${plannedCount} jour(s) planifié(s)`}>
+          {balance.map((color, i) => (
+            <View key={i} style={[styles.balanceSeg, { backgroundColor: color ?? c.track }]} />
+          ))}
+        </View>
 
-        {plannedThisWeek > 0 && (
-          <TouchableOpacity style={[styles.resetButton, { backgroundColor: cardBgColor }]} onPress={() => handleReset(visibleThisWeek)}>
-            <Ionicons name="refresh-outline" size={20} color={DANGER} />
-            <Text style={styles.resetButtonText}>Réinitialiser cette semaine</Text>
+        {visibleDays.map((day) => renderDay(day))}
+
+        {plannedCount > 0 && (
+          <TouchableOpacity style={[styles.resetButton, { borderColor: c.border }]} onPress={handleReset} accessibilityRole="button">
+            <Ionicons name="refresh-outline" size={18} color={c.danger} />
+            <Text style={[styles.resetButtonText, { color: c.danger }]}>Vider ces jours</Text>
           </TouchableOpacity>
-        )}
-
-        {showNextWeek && (
-          <>
-            <View style={styles.nextWeekHeader}>
-              <View>
-                <Text style={[styles.nextWeekTitle, { color: textColor }]}>Semaine prochaine</Text>
-                <Text style={[styles.nextWeekSubtitle, { color: subTextColor }]}>Prépare déjà tes repas en avance</Text>
-              </View>
-              <View style={styles.headerActions}>
-                <TouchableOpacity style={styles.sectionDiceBadge} onPress={() => { if (plannedNextWeek === 0) { Alert.alert("Semaine vide", "Planifie au moins un repas avant de partager le menu."); return; } shareText(buildWeekMenuText(nextWeek, data)); }} activeOpacity={0.8}>
-                  <Ionicons name="share-social-outline" size={18} color="#fff" />
-                </TouchableOpacity>
-                <TouchableOpacity style={styles.sectionDiceBadge} onPress={() => handleRandomize(nextWeek)} activeOpacity={0.8}>
-                  <Ionicons name="dice" size={18} color="#fff" />
-                </TouchableOpacity>
-              </View>
-            </View>
-
-            {nextWeek.map((day) => renderDayCard(day))}
-
-            {plannedNextWeek > 0 && (
-              <TouchableOpacity style={[styles.resetButton, { backgroundColor: cardBgColor }]} onPress={() => handleReset(nextWeek)}>
-                <Ionicons name="refresh-outline" size={20} color={DANGER} />
-                <Text style={styles.resetButtonText}>Réinitialiser la semaine prochaine</Text>
-              </TouchableOpacity>
-            )}
-          </>
         )}
       </ScrollView>
 
@@ -314,18 +336,18 @@ export default function PlannerScreen() {
 
       <Modal visible={confirmModal.visible} transparent animationType="fade" onRequestClose={closeConfirmModal}>
         <View style={styles.modalOverlay}>
-          <View style={[styles.modalAlertCard, { backgroundColor: cardBgColor }]}>
-            <View style={[styles.modalIconContainer, { backgroundColor: confirmModal.confirmColor + '15' }]}>
-              <Ionicons name={confirmModal.icon as any} size={40} color={confirmModal.confirmColor} />
+          <View style={[styles.modalCard, { backgroundColor: c.card }]}>
+            <View style={[styles.modalIcon, { backgroundColor: confirmModal.danger ? c.dangerSoft : c.accentSoft }]}>
+              <Ionicons name={confirmModal.icon as any} size={34} color={confirmModal.danger ? c.danger : c.accentText} />
             </View>
-            <Text style={[styles.modalAlertTitle, { color: textColor }]}>{confirmModal.title}</Text>
-            <Text style={[styles.modalAlertMessage, { color: subTextColor }]}>{confirmModal.message}</Text>
-            <View style={styles.modalAlertActions}>
-              <TouchableOpacity style={[styles.modalCancelBtn, { backgroundColor: isDarkMode ? '#1e293b' : '#f1f5f9' }]} onPress={closeConfirmModal} activeOpacity={0.7}>
-                <Text style={styles.modalCancelText}>Annuler</Text>
+            <Text style={[styles.modalTitle, { color: c.text }]}>{confirmModal.title}</Text>
+            <Text style={[styles.modalMessage, { color: c.subText }]}>{confirmModal.message}</Text>
+            <View style={styles.modalActions}>
+              <TouchableOpacity style={[styles.modalCancelBtn, { borderColor: c.border }]} onPress={closeConfirmModal} activeOpacity={0.7}>
+                <Text style={[styles.modalCancelText, { color: c.text }]}>Annuler</Text>
               </TouchableOpacity>
-              <TouchableOpacity style={[styles.modalConfirmBtn, { backgroundColor: confirmModal.confirmColor }]} onPress={confirmModal.onConfirm} activeOpacity={0.7}>
-                <Text style={styles.modalConfirmText}>{confirmModal.confirmText}</Text>
+              <TouchableOpacity style={[styles.modalConfirmBtn, { backgroundColor: confirmModal.danger ? c.danger : c.primary }]} onPress={confirmModal.onConfirm} activeOpacity={0.7}>
+                <Text style={[styles.modalConfirmText, { color: confirmModal.danger ? c.card : c.onPrimary }]}>{confirmModal.confirmText}</Text>
               </TouchableOpacity>
             </View>
           </View>
@@ -337,63 +359,58 @@ export default function PlannerScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 25, paddingVertical: 20 },
-  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 10 },
-  welcomeText: { fontSize: 15, color: '#64748b', fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
-  diceBadge: { backgroundColor: PRIMARY, padding: 11, borderRadius: 15, elevation: 4, shadowColor: PRIMARY, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  scrollContainer: { paddingHorizontal: 20, paddingBottom: 110 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingTop: 16, paddingBottom: 12 },
+  headerActions: { flexDirection: 'row', alignItems: 'center', gap: 8 },
+  title: { fontSize: 32, fontFamily: FONT.display, letterSpacing: -0.5 },
+  iconBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
+  scrollContainer: { paddingHorizontal: 20, paddingBottom: 32 },
 
-  progressCard: { borderRadius: 18, padding: 16, marginBottom: 16, elevation: 1, shadowColor: '#000', shadowOpacity: 0.03, shadowRadius: 8 },
-  progressRow: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginBottom: 8 },
-  progressTitle: { fontSize: 15, fontWeight: '800' },
-  progressHint: { fontSize: 13, fontWeight: '700', color: PRIMARY },
-  progressTrack: { height: 8, borderRadius: 4, overflow: 'hidden' },
-  progressFill: { height: '100%', backgroundColor: PRIMARY, borderRadius: 4 },
+  weekNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 999, padding: 2, marginBottom: 12 },
+  weekArrow: { width: 48, height: 48, borderRadius: 24, alignItems: 'center', justifyContent: 'center' },
+  weekLabel: { fontSize: 15, fontFamily: FONT.bold },
+  weekSub: { fontSize: 12, fontFamily: FONT.medium, marginTop: 1 },
 
-  cardWrapper: { marginBottom: 12 },
-  dayCard: { borderRadius: 18, paddingHorizontal: 14, paddingTop: 14, paddingBottom: 4, elevation: 2, shadowColor: '#000', shadowOpacity: 0.04, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  dayCardHead: { flexDirection: 'row', alignItems: 'center', gap: 14, paddingBottom: 10 },
-  mealRow: { flexDirection: 'row', alignItems: 'center', gap: 10, paddingVertical: 11, borderTopWidth: 1 },
-  mealRowActive: { opacity: 0.6 },
-  mealCat: { fontSize: 11, fontWeight: '600', marginTop: 1 },
-  addMoreRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 7, paddingVertical: 11, borderTopWidth: 1 },
-  addMoreText: { color: SUCCESS, fontSize: 13, fontWeight: '700' },
-  dayCardToday: { shadowColor: PRIMARY, shadowOpacity: 0.18, shadowRadius: 14, elevation: 5 },
-  cardExpandedActive: { borderBottomLeftRadius: 0, borderBottomRightRadius: 0 },
-  emptyCard: { flexDirection: 'row', alignItems: 'center', gap: 14, borderRadius: 18, padding: 14, borderWidth: 2, borderStyle: 'dashed' },
-  dateBadge: { width: 46, height: 46, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  dateShort: { fontSize: 9, fontWeight: '800' },
-  dateNum: { fontSize: 16, fontWeight: '900', lineHeight: 18 },
-  dayMetaRow: { flexDirection: 'row', alignItems: 'center', gap: 6 },
-  dot: { width: 8, height: 8, borderRadius: 4 },
-  dayMeta: { fontSize: 11, fontWeight: '800', letterSpacing: 0.5, textTransform: 'uppercase' },
-  mealName: { fontSize: 15, fontWeight: '800' },
-  emptyText: { flex: 1, fontSize: 14, fontWeight: '700', color: '#94a3b8' },
-  addBtn: { width: 32, height: 32, borderRadius: 16, backgroundColor: PRIMARY, alignItems: 'center', justifyContent: 'center' },
+  balance: { flexDirection: 'row', gap: 4, height: 10, marginBottom: 14 },
+  balanceSeg: { flex: 1, borderRadius: 999 },
 
-  editorContainer: { padding: 18, paddingTop: 12, borderBottomLeftRadius: 18, borderBottomRightRadius: 18, borderWidth: 1, borderTopWidth: 0, marginTop: -2 },
-  editorActions: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 10, gap: 10 },
-  btnValidate: { flex: 1, backgroundColor: SUCCESS, paddingVertical: 14, borderRadius: 14, alignItems: 'center' },
-  btnValidateText: { color: '#fff', fontWeight: '700', fontSize: 16 },
-  btnClear: { backgroundColor: '#fef2f2', padding: 14, borderRadius: 14, justifyContent: 'center', alignItems: 'center' },
+  dayBlock: { marginBottom: 8 },
+  dayRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 10 },
+  dateCol: { width: 44, alignItems: 'center', paddingTop: 10 },
+  dateShort: { fontSize: 12, fontFamily: FONT.semibold },
+  dateNum: { fontSize: 20, fontFamily: FONT.display, lineHeight: 24 },
+  mealsCol: { flex: 1, gap: 6 },
+  mealTile: { minHeight: 58, borderRadius: 20, paddingHorizontal: 14, paddingVertical: 8, flexDirection: 'row', alignItems: 'center', gap: 12, borderWidth: 2, borderColor: 'transparent' },
+  mealName: { fontSize: 15, fontFamily: FONT.bold },
+  mealCat: { fontSize: 12, fontFamily: FONT.semibold, marginTop: 1 },
+  moreBtn: { width: 44, height: 44, borderRadius: 14, alignItems: 'center', justifyContent: 'center', marginTop: 7 },
 
-  resetButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', padding: 16, marginTop: 6, marginBottom: 6, gap: 8, borderRadius: 18, borderWidth: 1, borderColor: '#fecaca' },
-  resetButtonText: { color: DANGER, fontWeight: '600', fontSize: 15 },
+  emptyBox: { flex: 1, borderWidth: 2, borderStyle: 'dashed', borderRadius: 20, padding: 10, gap: 8 },
+  addMealBtn: { height: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
+  addMealText: { fontSize: 14, fontFamily: FONT.bold },
+  ideasRow: { flexDirection: 'row', flexWrap: 'wrap', alignItems: 'center', gap: 6 },
+  ideasLabel: { fontSize: 12, fontFamily: FONT.semibold },
+  ideaChip: { minHeight: 36, maxWidth: 200, paddingHorizontal: 12, borderRadius: 999, borderWidth: 1.5, justifyContent: 'center' },
+  ideaText: { fontSize: 12, fontFamily: FONT.bold },
 
-  nextWeekHeader: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', marginTop: 20, marginBottom: 14, paddingHorizontal: 2 },
-  nextWeekTitle: { fontSize: 20, fontWeight: '900', letterSpacing: -0.3 },
-  nextWeekSubtitle: { fontSize: 13, fontWeight: '500', marginTop: 2 },
-  sectionDiceBadge: { backgroundColor: PRIMARY, padding: 9, borderRadius: 13 },
+  editor: { marginTop: 8, marginLeft: 54, padding: 16, borderRadius: 20, borderWidth: 1 },
+  editorTitle: { fontSize: 15, fontFamily: FONT.bold, marginBottom: 6 },
+  editorActions: { flexDirection: 'row', alignItems: 'center', marginTop: 10, gap: 8 },
+  btnValidate: { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  btnValidateText: { fontFamily: FONT.bold, fontSize: 15 },
+  btnClear: { width: 48, height: 48, borderRadius: 999, justifyContent: 'center', alignItems: 'center' },
+  btnCancel: { width: 48, height: 48, borderRadius: 999, borderWidth: 1, justifyContent: 'center', alignItems: 'center' },
 
-  modalOverlay: { flex: 1, backgroundColor: 'rgba(15, 23, 42, 0.5)', justifyContent: 'center', alignItems: 'center', padding: 20 },
-  modalAlertCard: { borderRadius: 28, padding: 25, width: '100%', maxWidth: 340, alignItems: 'center', elevation: 10, shadowColor: '#000', shadowOpacity: 0.1, shadowRadius: 20, shadowOffset: { width: 0, height: 10 } },
-  modalIconContainer: { width: 80, height: 80, borderRadius: 40, justifyContent: 'center', alignItems: 'center', marginBottom: 20 },
-  modalAlertTitle: { fontSize: 22, fontWeight: '800', marginBottom: 10, textAlign: 'center' },
-  modalAlertMessage: { fontSize: 15, textAlign: 'center', lineHeight: 22, marginBottom: 25 },
-  modalAlertActions: { flexDirection: 'row', gap: 12, width: '100%' },
-  modalCancelBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  modalCancelText: { color: '#64748b', fontSize: 16, fontWeight: '700' },
-  modalConfirmBtn: { flex: 1, paddingVertical: 14, borderRadius: 14, alignItems: 'center', justifyContent: 'center' },
-  modalConfirmText: { color: '#fff', fontSize: 16, fontWeight: '700' },
+  resetButton: { flexDirection: 'row', justifyContent: 'center', alignItems: 'center', height: 48, marginTop: 10, gap: 8, borderRadius: 999, borderWidth: 1 },
+  resetButtonText: { fontFamily: FONT.semibold, fontSize: 14 },
+
+  modalOverlay: { flex: 1, backgroundColor: 'rgba(23, 17, 13, 0.55)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  modalCard: { borderRadius: 28, padding: 24, width: '100%', maxWidth: 340, alignItems: 'center' },
+  modalIcon: { width: 72, height: 72, borderRadius: 36, justifyContent: 'center', alignItems: 'center', marginBottom: 16 },
+  modalTitle: { fontSize: 22, fontFamily: FONT.display, marginBottom: 8, textAlign: 'center' },
+  modalMessage: { fontSize: 15, fontFamily: FONT.regular, textAlign: 'center', lineHeight: 22, marginBottom: 22 },
+  modalActions: { flexDirection: 'row', gap: 10, width: '100%' },
+  modalCancelBtn: { flex: 1, height: 48, borderRadius: 999, borderWidth: 1, alignItems: 'center', justifyContent: 'center' },
+  modalCancelText: { fontSize: 15, fontFamily: FONT.bold },
+  modalConfirmBtn: { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  modalConfirmText: { fontSize: 15, fontFamily: FONT.bold },
 });
