@@ -6,7 +6,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { palette } from '@/constants/theme';
+import { palette, FONT } from '@/constants/theme';
 
 export interface TemplateWeek {
   /** "Cette semaine", "Semaine prochaine" */
@@ -29,6 +29,7 @@ interface Props {
  */
 export function WeekTemplates({ visible, onClose, weeks }: Props) {
   const { isDarkMode, background, text, subText, card, border } = useThemeColors();
+  const th = useThemeColors();
   const c = palette(isDarkMode);
   const { data, saveWeekTemplate, applyWeekTemplate, deleteWeekTemplate } = useApp();
   const [name, setName] = useState('');
@@ -70,7 +71,7 @@ export function WeekTemplates({ visible, onClose, weeks }: Props) {
               <Text style={[styles.title, { color: text }]}>Semaines types</Text>
             </View>
             <TouchableOpacity onPress={onClose} style={styles.iconBtn} accessibilityRole="button" accessibilityLabel="Fermer">
-              <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+              <Ionicons name="close-circle" size={32} color={th.subText} />
             </TouchableOpacity>
           </View>
 
@@ -99,7 +100,7 @@ export function WeekTemplates({ visible, onClose, weeks }: Props) {
                 {source ? `${source.label} : ${sourceMeals} repas` : ''}
               </Text>
               <TextInput
-                style={[styles.input, { borderColor: border, color: text, backgroundColor: isDarkMode ? '#0f172a' : '#fff' }]}
+                style={[styles.input, { borderColor: border, color: text, backgroundColor: isDarkMode ? '#17110D' : '#fff' }]}
                 placeholder="Nom, ex. : Semaine chargée"
                 placeholderTextColor={c.placeholder}
                 value={name}
@@ -137,7 +138,7 @@ export function WeekTemplates({ visible, onClose, weeks }: Props) {
                       accessibilityRole="button"
                       accessibilityLabel={`Supprimer ${t.name}`}
                     >
-                      <Ionicons name="trash-outline" size={20} color="#dc2626" />
+                      <Ionicons name="trash-outline" size={20} color="#B42318" />
                     </TouchableOpacity>
                   </View>
                   <View style={styles.applyRow}>
@@ -167,24 +168,24 @@ export function WeekTemplates({ visible, onClose, weeks }: Props) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 14, paddingBottom: 8 },
-  eyebrow: { fontSize: 13, fontWeight: '700' },
-  title: { fontSize: 24, fontWeight: '800', letterSpacing: -0.5, marginTop: 2 },
+  eyebrow: { fontSize: 13, fontFamily: FONT.bold },
+  title: { fontSize: 24, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
   iconBtn: { width: 48, height: 48, alignItems: 'center', justifyContent: 'center' },
   scroll: { paddingHorizontal: 22, paddingBottom: 80 },
-  section: { fontSize: 13, fontWeight: '800', marginTop: 20, marginBottom: 10, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  card: { borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
+  section: { fontSize: 13, fontFamily: FONT.bold, marginTop: 20, marginBottom: 10, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  card: { borderRadius: 20, borderWidth: 1, padding: 14, marginBottom: 10 },
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 10 },
   chip: { paddingHorizontal: 14, minHeight: 40, justifyContent: 'center', borderRadius: 20, borderWidth: 1 },
-  chipText: { fontSize: 14, fontWeight: '700' },
-  help: { fontSize: 13, marginBottom: 8 },
-  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 50, fontSize: 15 },
-  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 14, minHeight: 48, marginTop: 12 },
-  primaryBtnText: { color: '#fff', fontSize: 15, fontWeight: '800' },
-  empty: { fontSize: 14, lineHeight: 20, marginHorizontal: 4 },
+  chipText: { fontSize: 14, fontFamily: FONT.bold },
+  help: { fontSize: 13, fontFamily: FONT.regular, marginBottom: 8 },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 50, fontSize: 15, fontFamily: FONT.regular },
+  primaryBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, minHeight: 48, marginTop: 12 },
+  primaryBtnText: { color: '#fff', fontSize: 15, fontFamily: FONT.bold },
+  empty: { fontSize: 14, fontFamily: FONT.regular, lineHeight: 20, marginHorizontal: 4 },
   tplHeader: { flexDirection: 'row', alignItems: 'center' },
-  tplName: { fontSize: 16, fontWeight: '800', marginBottom: 2 },
+  tplName: { fontSize: 16, fontFamily: FONT.bold, marginBottom: 2 },
   applyRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginTop: 6 },
-  applyBtn: { borderWidth: 1.5, borderRadius: 12, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
-  applyText: { fontSize: 13, fontWeight: '800' },
-  note: { fontSize: 12, lineHeight: 17, marginTop: 10, marginHorizontal: 4 },
+  applyBtn: { borderWidth: 1.5, borderRadius: 999, paddingHorizontal: 12, minHeight: 44, justifyContent: 'center' },
+  applyText: { fontSize: 13, fontFamily: FONT.bold },
+  note: { fontSize: 12, fontFamily: FONT.regular, lineHeight: 17, marginTop: 10, marginHorizontal: 4 },
 });

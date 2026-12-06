@@ -13,13 +13,14 @@ import {
   WEEKDAY_INITIALS, buildMonthMatrix, concerns, eventsOnDate, formatEventTime, monthLabel, parseDateKey,
 } from '@/utils/calendar';
 import { HOUSEHOLD_COLOR } from '@/utils/groups';
-import { PRIMARY, SUCCESS } from '@/constants/theme';
+import { PRIMARY, SUCCESS, FONT } from '@/constants/theme';
 
 /** Nombre de libelles affichables dans une case du mois avant resume. */
 const MAX_CHIPS_PER_DAY = 2;
 
 export default function CalendarScreen() {
   const { accent, successText } = useThemeColors();
+  const th = useThemeColors();
   const { isDarkMode, background, text, subText, card, border } = useThemeColors();
   const { data, addEvent, updateEvent, deleteEvent, deleteOccurrence, addComment, deleteComment } = useApp();
   const { members, memberColors, user } = useAuth();
@@ -118,7 +119,7 @@ export default function CalendarScreen() {
     <SafeAreaView style={[styles.container, { backgroundColor: background }]} edges={['top']}>
       <View style={styles.header}>
         <View>
-          <Text style={styles.eyebrow}>Ton foyer</Text>
+          <Text style={[styles.eyebrow, { color: th.subText }]}>Ton foyer</Text>
           <Text style={[styles.title, { color: text }]}>Agenda</Text>
         </View>
         <TouchableOpacity style={styles.todayBtn} onPress={goToday} activeOpacity={0.8}>
@@ -132,9 +133,9 @@ export default function CalendarScreen() {
           <View style={styles.warnBanner}>
             <Ionicons name="notifications-off-outline" size={18} color="#b45309" />
             <Text style={styles.warnText}>
-              Les notifications sont bloquees : l&apos;evenement est bien enregistre,
-              mais aucun rappel ne s&apos;affichera. Autorisez-les dans les reglages
-              du telephone.
+              Les notifications sont bloquées : l&apos;événement est bien enregistré,
+              mais aucun rappel ne s&apos;affichera. Autorise-les dans les réglages
+              du téléphone.
             </Text>
           </View>
         )}
@@ -220,7 +221,7 @@ export default function CalendarScreen() {
                     ]}>
                       <Text style={[
                         styles.dayNum,
-                        { color: inMonth ? text : (isDarkMode ? '#475569' : '#cbd5e1') },
+                        { color: inMonth ? text : (isDarkMode ? '#3A2A20' : '#E6D3C6') },
                         isToday && !isSelected && styles.dayNumToday,
                         isSelected && styles.dayNumSelected,
                       ]}>
@@ -262,7 +263,7 @@ export default function CalendarScreen() {
             <Text style={[styles.legendText, { color: subText }]}>Tout le foyer</Text>
           </View>
           <View style={styles.legendItem}>
-            <View style={[styles.legendSwatch, { backgroundColor: '#10B98115', borderColor: SUCCESS }]} />
+            <View style={[styles.legendSwatch, { backgroundColor: '#257A3E15', borderColor: SUCCESS }]} />
             <Text style={[styles.legendText, { color: subText }]}>Repas prévu</Text>
           </View>
         </View>
@@ -323,7 +324,7 @@ export default function CalendarScreen() {
                     </View>
                   )}
                 </View>
-                <Ionicons name="chevron-forward" size={18} color="#cbd5e1" />
+                <Ionicons name="chevron-forward" size={18} color={th.subText} />
               </TouchableOpacity>
             );
           })
@@ -355,66 +356,66 @@ export default function CalendarScreen() {
 
 const styles = StyleSheet.create({
   container: { flex: 1 },
-  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 25, paddingVertical: 20 },
-  eyebrow: { fontSize: 15, color: '#64748b', fontWeight: '600' },
-  title: { fontSize: 28, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
-  todayBtn: { backgroundColor: PRIMARY, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 14 },
-  todayBtnText: { color: '#fff', fontWeight: '800', fontSize: 13 },
-  scroll: { paddingHorizontal: 20, paddingBottom: 120 },
+  header: { flexDirection: 'row', justifyContent: 'space-between', alignItems: 'center', paddingHorizontal: 20, paddingVertical: 20 },
+  eyebrow: { fontSize: 15, color: '#6E5A4E', fontFamily: FONT.semibold },
+  title: { fontSize: 32, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
+  todayBtn: { backgroundColor: PRIMARY, paddingHorizontal: 14, paddingVertical: 10, borderRadius: 999 },
+  todayBtnText: { color: '#fff', fontFamily: FONT.bold, fontSize: 13 },
+  scroll: { paddingHorizontal: 20, paddingBottom: 32 },
 
   warnBanner: { flexDirection: 'row', alignItems: 'flex-start', gap: 9, backgroundColor: '#fffbeb', borderColor: '#fde68a', borderWidth: 1, borderRadius: 14, padding: 12, marginBottom: 12 },
-  warnText: { flex: 1, color: '#b45309', fontSize: 12.5, lineHeight: 18, fontWeight: '600' },
+  warnText: { flex: 1, color: '#b45309', fontSize: 12.5, lineHeight: 18, fontFamily: FONT.semibold },
   filterRow: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 12 },
   filterChip: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 18, borderWidth: 1 },
   filterChipDotted: { flexDirection: 'row', alignItems: 'center', gap: 6 },
   filterDot: { width: 8, height: 8, borderRadius: 4 },
-  filterText: { fontSize: 13, fontWeight: '800' },
+  filterText: { fontSize: 13, fontFamily: FONT.bold },
 
   monthNav: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 16, borderWidth: 1, paddingHorizontal: 8, paddingVertical: 10, marginBottom: 12 },
   navBtn: { padding: 6 },
-  monthLabel: { fontSize: 17, fontWeight: '800' },
+  monthLabel: { fontSize: 17, fontFamily: FONT.bold },
 
   grid: { borderRadius: 20, borderWidth: 1, paddingHorizontal: 6, paddingVertical: 10 },
   weekdayRow: { flexDirection: 'row', marginBottom: 6 },
-  weekdayText: { flex: 1, textAlign: 'center', fontSize: 11, fontWeight: '800' },
+  weekdayText: { flex: 1, textAlign: 'center', fontSize: 11, fontFamily: FONT.bold },
   weekRow: { flexDirection: 'row' },
   dayCell: { flex: 1, alignItems: 'center', paddingVertical: 2, minHeight: 70 },
   dayInner: { width: 30, height: 30, borderRadius: 11, alignItems: 'center', justifyContent: 'center' },
   dayToday: { borderWidth: 2, borderColor: PRIMARY },
   daySelected: { backgroundColor: PRIMARY },
-  dayNum: { fontSize: 13, fontWeight: '700' },
-  dayNumToday: { color: PRIMARY, fontWeight: '900' },
-  dayNumSelected: { color: '#fff', fontWeight: '900' },
+  dayNum: { fontSize: 13, fontFamily: FONT.bold },
+  dayNumToday: { color: PRIMARY, fontFamily: FONT.bold },
+  dayNumSelected: { color: '#fff', fontFamily: FONT.bold },
 
   chips: { width: '100%', paddingHorizontal: 1, gap: 2, marginTop: 2 },
   chipEvent: { borderRadius: 4, paddingHorizontal: 3, paddingVertical: 1 },
-  chipEventText: { fontSize: 9, fontWeight: '800' },
-  chipMeal: { backgroundColor: '#10B98115', borderRadius: 4, paddingHorizontal: 3, paddingVertical: 1 },
-  chipMealText: { color: SUCCESS, fontSize: 9, fontWeight: '800' },
-  chipMore: { fontSize: 9, fontWeight: '800', textAlign: 'center' },
+  chipEventText: { fontSize: 9, fontFamily: FONT.bold },
+  chipMeal: { backgroundColor: '#257A3E15', borderRadius: 4, paddingHorizontal: 3, paddingVertical: 1 },
+  chipMealText: { color: SUCCESS, fontSize: 9, fontFamily: FONT.bold },
+  chipMore: { fontSize: 9, fontFamily: FONT.bold, textAlign: 'center' },
 
   legend: { flexDirection: 'row', gap: 18, justifyContent: 'center', marginTop: 12 },
   legendItem: { flexDirection: 'row', alignItems: 'center', gap: 5 },
   legendSwatch: { width: 12, height: 9, borderRadius: 3, borderWidth: 1 },
-  legendText: { fontSize: 12, fontWeight: '600' },
+  legendText: { fontSize: 12, fontFamily: FONT.semibold },
 
-  dayHeading: { fontSize: 19, fontWeight: '900', marginTop: 26, marginBottom: 12, textTransform: 'capitalize' },
+  dayHeading: { fontSize: 19, fontFamily: FONT.bold, marginTop: 26, marginBottom: 12, textTransform: 'capitalize' },
 
   mealCard: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 16, borderWidth: 1, paddingHorizontal: 16, paddingVertical: 13, marginBottom: 10 },
-  mealText: { flex: 1, fontSize: 15, fontWeight: '800' },
-  mealHint: { fontSize: 12, fontWeight: '600' },
+  mealText: { flex: 1, fontSize: 15, fontFamily: FONT.bold },
+  mealHint: { fontSize: 12, fontFamily: FONT.semibold },
 
   empty: { alignItems: 'center', paddingVertical: 26, gap: 10 },
-  emptyText: { fontSize: 14, fontWeight: '600' },
+  emptyText: { fontSize: 14, fontFamily: FONT.semibold },
 
-  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 16, borderWidth: 1, padding: 14, marginBottom: 10 },
+  eventCard: { flexDirection: 'row', alignItems: 'center', gap: 12, borderRadius: 20, borderWidth: 1, padding: 14, marginBottom: 10 },
   eventTime: { borderRadius: 10, paddingHorizontal: 9, paddingVertical: 6, minWidth: 52, alignItems: 'center' },
-  eventTimeText: { fontSize: 13, fontWeight: '800' },
+  eventTimeText: { fontSize: 13, fontFamily: FONT.bold },
   eventLocation: { flexDirection: 'row', alignItems: 'center', gap: 4, marginTop: 3 },
-  eventTitle: { fontSize: 16, fontWeight: '800' },
-  eventMeta: { fontSize: 12, fontWeight: '600', marginTop: 2 },
-  eventNote: { fontSize: 12, marginTop: 4, lineHeight: 17 },
+  eventTitle: { fontSize: 16, fontFamily: FONT.bold },
+  eventMeta: { fontSize: 12, fontFamily: FONT.semibold, marginTop: 2 },
+  eventNote: { fontSize: 12, fontFamily: FONT.regular, marginTop: 4, lineHeight: 17 },
 
   addBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 9, backgroundColor: PRIMARY, borderRadius: 16, paddingVertical: 15, marginTop: 16, elevation: 4, shadowColor: PRIMARY, shadowOpacity: 0.3, shadowRadius: 10, shadowOffset: { width: 0, height: 4 } },
-  addBtnText: { color: '#fff', fontSize: 15, fontWeight: '800' },
+  addBtnText: { color: '#fff', fontSize: 15, fontFamily: FONT.bold },
 });

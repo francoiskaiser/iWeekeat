@@ -4,7 +4,7 @@ import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { REPORT_THRESHOLD } from '@/utils/recipes';
-import { PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { PRIMARY, FONT } from '@/constants/theme';
 
 /**
  * Charte de la communaute. Google Play impose que les utilisateurs acceptent
@@ -31,6 +31,7 @@ interface Props {
 
 export function CommunityRules({ visible, onClose, onAccept }: Props) {
   const { accent } = useThemeColors();
+  const th = useThemeColors();
   const { background, text, subText, card, border } = useThemeColors();
   const [busy, setBusy] = useState(false);
   const [error, setError] = useState<string | null>(null);
@@ -57,7 +58,7 @@ export function CommunityRules({ visible, onClose, onAccept }: Props) {
             <Text style={[styles.title, { color: text }]}>Charte de partage</Text>
           </View>
           <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-            <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+            <Ionicons name="close-circle" size={32} color={th.subText} />
           </TouchableOpacity>
         </View>
 
@@ -77,7 +78,7 @@ export function CommunityRules({ visible, onClose, onAccept }: Props) {
 
           {error && (
             <View style={styles.errorBox}>
-              <Ionicons name="alert-circle" size={18} color={DANGER} />
+              <Ionicons name="alert-circle" size={18} color={th.danger} />
               <Text style={styles.errorText}>{error}</Text>
             </View>
           )}
@@ -97,14 +98,14 @@ export function CommunityRules({ visible, onClose, onAccept }: Props) {
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 14, paddingBottom: 8 },
-  eyebrow: { fontSize: 13, color: PRIMARY, fontWeight: '700' },
-  title: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  eyebrow: { fontSize: 13, color: PRIMARY, fontFamily: FONT.bold },
+  title: { fontSize: 24, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
   scroll: { paddingHorizontal: 22, paddingBottom: 60, paddingTop: 8 },
-  intro: { fontSize: 15, lineHeight: 22, marginBottom: 16 },
+  intro: { fontSize: 15, fontFamily: FONT.regular, lineHeight: 22, marginBottom: 16 },
   rule: { flexDirection: 'row', alignItems: 'flex-start', gap: 12, borderRadius: 14, borderWidth: 1, padding: 14, marginBottom: 10 },
-  ruleText: { flex: 1, fontSize: 14, lineHeight: 20 },
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 8 },
-  errorText: { flex: 1, color: '#b91c1c', fontSize: 14, lineHeight: 19, fontWeight: '600' },
-  acceptBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: SUCCESS, borderRadius: 16, paddingVertical: 16, marginTop: 18 },
-  acceptText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  ruleText: { flex: 1, fontSize: 14, fontFamily: FONT.regular, lineHeight: 20 },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FDE7E4', borderColor: '#F6C9C3', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 8 },
+  errorText: { flex: 1, color: '#B42318', fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
+  acceptBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 16, marginTop: 18 },
+  acceptText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
 });

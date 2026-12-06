@@ -3,7 +3,7 @@ import { Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'rea
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { PRIMARY, SUCCESS } from '@/constants/theme';
+import { PRIMARY, FONT } from '@/constants/theme';
 
 const HOURS = Array.from({ length: 24 }, (_, i) => i);
 const MINUTES = [0, 5, 10, 15, 20, 25, 30, 35, 40, 45, 50, 55];
@@ -32,13 +32,14 @@ interface Props {
 
 export function TimePicker({ label, value, placeholder = 'Choisir', clearable, onChange }: Props) {
   const { isDarkMode, text, subText, card, border } = useThemeColors();
+  const th = useThemeColors();
   const [open, setOpen] = useState(false);
   const [draft, setDraft] = useState(() => split(value || '19:00'));
 
   const hourRef = useRef<ScrollView>(null);
   const minuteRef = useRef<ScrollView>(null);
 
-  const triggerBg = isDarkMode ? '#0f172a' : '#fff';
+  const triggerBg = isDarkMode ? '#17110D' : '#fff';
 
   useEffect(() => {
     if (!open) return;
@@ -65,8 +66,8 @@ export function TimePicker({ label, value, placeholder = 'Choisir', clearable, o
         onPress={() => setOpen(true)}
         activeOpacity={0.7}
       >
-        <Ionicons name="time-outline" size={19} color="#94a3b8" />
-        <Text style={[styles.triggerText, { color: value ? text : '#94a3b8' }]}>
+        <Ionicons name="time-outline" size={19} color={th.placeholder} />
+        <Text style={[styles.triggerText, { color: value ? text : '#7A685D' }]}>
           {value || placeholder}
         </Text>
         {clearable && value ? (
@@ -74,10 +75,10 @@ export function TimePicker({ label, value, placeholder = 'Choisir', clearable, o
             onPress={() => onChange('')}
             hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}
           >
-            <Ionicons name="close-circle" size={19} color="#cbd5e1" />
+            <Ionicons name="close-circle" size={19} color={th.subText} />
           </TouchableOpacity>
         ) : (
-          <Ionicons name="chevron-down" size={18} color="#94a3b8" />
+          <Ionicons name="chevron-down" size={18} color={th.placeholder} />
         )}
       </TouchableOpacity>
 
@@ -165,28 +166,28 @@ export function TimePicker({ label, value, placeholder = 'Choisir', clearable, o
 }
 
 const styles = StyleSheet.create({
-  label: { fontSize: 13, fontWeight: '800', marginBottom: 7, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  label: { fontSize: 13, fontFamily: FONT.bold, marginBottom: 7, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
   trigger: { flexDirection: 'row', alignItems: 'center', gap: 10, borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 52 },
-  triggerText: { flex: 1, fontSize: 17, fontWeight: '700', letterSpacing: 0.5 },
+  triggerText: { flex: 1, fontSize: 17, fontFamily: FONT.bold, letterSpacing: 0.5 },
 
-  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(15, 23, 42, 0.45)' },
+  overlay: { flex: 1, justifyContent: 'flex-end', backgroundColor: 'rgba(23, 17, 13, 0.5)' },
   sheet: { borderTopLeftRadius: 28, borderTopRightRadius: 28, paddingHorizontal: 20, paddingTop: 10 },
   grip: { width: 40, height: 5, borderRadius: 3, alignSelf: 'center', marginBottom: 14 },
-  sheetTitle: { fontSize: 19, fontWeight: '800', marginBottom: 14 },
+  sheetTitle: { fontSize: 19, fontFamily: FONT.bold, marginBottom: 14 },
 
   presets: { flexDirection: 'row', flexWrap: 'wrap', gap: 8, marginBottom: 18 },
   preset: { paddingHorizontal: 12, paddingVertical: 8, borderRadius: 12, borderWidth: 1 },
   presetActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  presetText: { fontSize: 14, fontWeight: '800' },
+  presetText: { fontSize: 14, fontFamily: FONT.bold },
 
   columns: { flexDirection: 'row', gap: 14 },
   column: { flex: 1 },
-  columnLabel: { fontSize: 11, fontWeight: '800', textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, textAlign: 'center' },
+  columnLabel: { fontSize: 11, fontFamily: FONT.bold, textTransform: 'uppercase', letterSpacing: 0.5, marginBottom: 6, textAlign: 'center' },
   columnScroll: { height: ROW_HEIGHT * 4 },
   cell: { height: ROW_HEIGHT, alignItems: 'center', justifyContent: 'center', borderRadius: 12 },
   cellActive: { backgroundColor: PRIMARY },
-  cellText: { fontSize: 20, fontWeight: '700' },
+  cellText: { fontSize: 20, fontFamily: FONT.bold },
 
-  confirmBtn: { backgroundColor: SUCCESS, borderRadius: 16, paddingVertical: 15, alignItems: 'center', marginTop: 18, marginBottom: 8 },
-  confirmText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  confirmBtn: { backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 15, alignItems: 'center', marginTop: 18, marginBottom: 8 },
+  confirmText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
 });

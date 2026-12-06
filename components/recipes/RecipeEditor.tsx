@@ -11,7 +11,7 @@ import { RECIPE_CATEGORIES } from '@/constants/recipes';
 import type { Recipe, RecipeCategory } from '@/types';
 import type { RecipeDraft } from '@/utils/recipes';
 import { CommunityRules } from './CommunityRules';
-import { PRIMARY, SUCCESS, DANGER } from '@/constants/theme';
+import { PRIMARY, FONT } from '@/constants/theme';
 
 const MAX_INGREDIENTS = 40;
 const MAX_STEPS = 20;
@@ -36,8 +36,9 @@ const EMPTY: RecipeDraft = { title: '', category: 'classiques', servings: 4, min
 
 export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: Props) {
   const { accent } = useThemeColors();
+  const th = useThemeColors();
   const { isDarkMode, background, text, subText, card, border } = useThemeColors();
-  const inputBg = isDarkMode ? '#0f172a' : '#fff';
+  const inputBg = isDarkMode ? '#17110D' : '#fff';
   const { rulesAccepted, acceptRules, publish, edit } = useRecipes();
 
   const [title, setTitle] = useState('');
@@ -140,7 +141,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
               <Text style={[styles.title, { color: text }]}>{editingId ? 'Modifier la recette' : 'Proposer une recette'}</Text>
             </View>
             <TouchableOpacity onPress={onClose} hitSlop={{ top: 12, bottom: 12, left: 12, right: 12 }}>
-              <Ionicons name="close-circle" size={32} color="#cbd5e1" />
+              <Ionicons name="close-circle" size={32} color={th.subText} />
             </TouchableOpacity>
           </View>
 
@@ -154,7 +155,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
             <TextInput
               style={[styles.input, { backgroundColor: inputBg, borderColor: border, color: text }]}
               placeholder="Ex : Gratin de chou-fleur"
-              placeholderTextColor="#94a3b8"
+              placeholderTextColor={th.placeholder}
               value={title}
               onChangeText={setTitle}
               maxLength={80}
@@ -210,7 +211,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
                 <TextInput
                   style={[styles.input, styles.qtyInput, { backgroundColor: inputBg, borderColor: border, color: text }]}
                   placeholder="200 g"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={th.placeholder}
                   value={row.quantity}
                   onChangeText={(v) => updateIngredient(row.key, 'quantity', v)}
                   maxLength={20}
@@ -218,13 +219,13 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
                 <TextInput
                   style={[styles.input, { flex: 1, backgroundColor: inputBg, borderColor: border, color: text }]}
                   placeholder="Ingrédient"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={th.placeholder}
                   value={row.name}
                   onChangeText={(v) => updateIngredient(row.key, 'name', v)}
                   maxLength={60}
                 />
-                <TouchableOpacity onPress={() => removeIngredient(row.key)} style={styles.removeBtn} accessibilityLabel="Retirer l'ingrédient">
-                  <Ionicons name="close" size={18} color={DANGER} />
+                <TouchableOpacity onPress={() => removeIngredient(row.key)} style={[styles.removeBtn, { backgroundColor: th.dangerSoft }]} accessibilityLabel="Retirer l'ingrédient">
+                  <Ionicons name="close" size={18} color={th.danger} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -245,14 +246,14 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
                 <TextInput
                   style={[styles.input, styles.stepInput, { backgroundColor: inputBg, borderColor: border, color: text }]}
                   placeholder="Décris cette étape"
-                  placeholderTextColor="#94a3b8"
+                  placeholderTextColor={th.placeholder}
                   value={row.text}
                   onChangeText={(v) => updateStep(row.key, v)}
                   multiline
                   maxLength={500}
                 />
-                <TouchableOpacity onPress={() => removeStep(row.key)} style={styles.removeBtn} accessibilityLabel="Retirer l'étape">
-                  <Ionicons name="close" size={18} color={DANGER} />
+                <TouchableOpacity onPress={() => removeStep(row.key)} style={[styles.removeBtn, { backgroundColor: th.dangerSoft }]} accessibilityLabel="Retirer l'étape">
+                  <Ionicons name="close" size={18} color={th.danger} />
                 </TouchableOpacity>
               </View>
             ))}
@@ -277,7 +278,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
 
             {error && (
               <View style={styles.errorBox}>
-                <Ionicons name="alert-circle" size={18} color={DANGER} />
+                <Ionicons name="alert-circle" size={18} color={th.danger} />
                 <Text style={styles.errorText}>{error}</Text>
               </View>
             )}
@@ -298,42 +299,42 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
 const styles = StyleSheet.create({
   safeArea: { flex: 1 },
   header: { flexDirection: 'row', alignItems: 'center', paddingHorizontal: 22, paddingTop: 14, paddingBottom: 8 },
-  eyebrow: { fontSize: 13, color: PRIMARY, fontWeight: '700' },
-  title: { fontSize: 24, fontWeight: '900', letterSpacing: -0.5, marginTop: 2 },
+  eyebrow: { fontSize: 13, color: PRIMARY, fontFamily: FONT.bold },
+  title: { fontSize: 24, fontFamily: FONT.display, letterSpacing: -0.5, marginTop: 2 },
   scroll: { paddingHorizontal: 22, paddingBottom: 220 },
 
-  label: { fontSize: 13, fontWeight: '800', marginBottom: 7, marginTop: 18, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
-  help: { fontSize: 12, lineHeight: 17, marginBottom: 10, marginHorizontal: 4 },
-  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 50, fontSize: 15 },
+  label: { fontSize: 13, fontFamily: FONT.bold, marginBottom: 7, marginTop: 18, marginLeft: 4, textTransform: 'uppercase', letterSpacing: 0.5 },
+  help: { fontSize: 12, fontFamily: FONT.regular, lineHeight: 17, marginBottom: 10, marginHorizontal: 4 },
+  input: { borderRadius: 14, borderWidth: 1, paddingHorizontal: 14, height: 50, fontSize: 15, fontFamily: FONT.regular },
 
   chips: { flexDirection: 'row', flexWrap: 'wrap', gap: 8 },
   chip: { paddingHorizontal: 14, paddingVertical: 9, borderRadius: 20, borderWidth: 1 },
   chipActive: { backgroundColor: PRIMARY, borderColor: PRIMARY },
-  chipText: { fontSize: 14, fontWeight: '700' },
+  chipText: { fontSize: 14, fontFamily: FONT.bold },
 
   twoCols: { flexDirection: 'row', gap: 12 },
   stepper: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between', borderRadius: 14, borderWidth: 1, height: 50, paddingHorizontal: 6 },
   stepperBtn: { padding: 8 },
-  stepperValue: { fontSize: 17, fontWeight: '800' },
+  stepperValue: { fontSize: 17, fontFamily: FONT.bold },
 
   ingRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 8 },
   qtyInput: { width: 92 },
-  removeBtn: { backgroundColor: '#fef2f2', padding: 8, borderRadius: 10 },
+  removeBtn: { backgroundColor: '#FDE7E4', padding: 8, borderRadius: 999 },
 
   stepRow: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, marginBottom: 8 },
   stepNumber: { width: 28, height: 28, borderRadius: 14, backgroundColor: PRIMARY, alignItems: 'center', justifyContent: 'center', marginTop: 11 },
-  stepNumberText: { color: '#fff', fontWeight: '800', fontSize: 13 },
+  stepNumberText: { color: '#fff', fontFamily: FONT.bold, fontSize: 13 },
   stepInput: { flex: 1, height: undefined, minHeight: 50, paddingTop: 14, paddingBottom: 14, textAlignVertical: 'top' },
 
   addLine: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6, borderWidth: 1, borderStyle: 'dashed', borderRadius: 14, paddingVertical: 12, marginTop: 2 },
-  addLineText: { color: PRIMARY, fontWeight: '700', fontSize: 14 },
+  addLineText: { color: PRIMARY, fontFamily: FONT.bold, fontSize: 14 },
 
   notice: { flexDirection: 'row', alignItems: 'flex-start', gap: 10, borderRadius: 14, borderWidth: 1, padding: 12, marginTop: 22 },
-  noticeText: { flex: 1, fontSize: 13, lineHeight: 19 },
+  noticeText: { flex: 1, fontSize: 13, fontFamily: FONT.regular, lineHeight: 19 },
 
-  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#fef2f2', borderColor: '#fecaca', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 18 },
-  errorText: { flex: 1, color: '#b91c1c', fontSize: 14, lineHeight: 19, fontWeight: '600' },
+  errorBox: { flexDirection: 'row', alignItems: 'flex-start', gap: 8, backgroundColor: '#FDE7E4', borderColor: '#F6C9C3', borderWidth: 1, borderRadius: 14, padding: 12, marginTop: 18 },
+  errorText: { flex: 1, color: '#B42318', fontSize: 14, lineHeight: 19, fontFamily: FONT.semibold },
 
-  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: SUCCESS, borderRadius: 16, paddingVertical: 16, marginTop: 22 },
-  saveBtnText: { color: '#fff', fontSize: 16, fontWeight: '800' },
+  saveBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, backgroundColor: PRIMARY, borderRadius: 999, paddingVertical: 16, marginTop: 22 },
+  saveBtnText: { color: '#fff', fontSize: 16, fontFamily: FONT.bold },
 });

@@ -6,11 +6,18 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { RecipesProvider } from "@/context/RecipesContext";
 import { useThemeColors } from "@/hooks/useThemeColors";
+import { useFonts } from "expo-font";
+import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
+import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
+import { Inter_400Regular } from "@expo-google-fonts/inter/400Regular";
+import { Inter_500Medium } from "@expo-google-fonts/inter/500Medium";
+import { Inter_600SemiBold } from "@expo-google-fonts/inter/600SemiBold";
+import { Inter_700Bold } from "@expo-google-fonts/inter/700Bold";
+import { FONT } from "@/constants/theme";
 
 function RootLayoutNav() {
-  const { accent } = useThemeColors();
   const { configured, user, groupId, initialized } = useAuth();
-  const { isDarkMode, background, text, subText } = useThemeColors();
+  const { isDarkMode, background, text, subText, accent } = useThemeColors();
   const segments = useSegments();
   // useLocalSearchParams ne verrait pas les parametres de la route enfant
   // depuis ce layout racine : il faut la version globale.
@@ -41,8 +48,8 @@ function RootLayoutNav() {
       <View style={[styles.center, { backgroundColor: background }]}>
         <Text style={[styles.title, { color: text }]}>Firebase non configuré</Text>
         <Text style={[styles.body, { color: subText }]}>
-          Renseignez la section extra.firebase du fichier app.json avec la
-          configuration de votre projet Firebase, puis relancez l&apos;application.
+          Renseigne la section extra.firebase du fichier app.json avec la
+          configuration de ton projet Firebase, puis relance l&apos;application.
         </Text>
       </View>
     );
@@ -70,6 +77,18 @@ function RootLayoutNav() {
 }
 
 export default function RootLayout() {
+  // Titres en Bricolage Grotesque, texte en Inter (voir constants/theme.ts).
+  // En cas d'echec du chargement, l'app s'affiche avec les polices du systeme.
+  const [fontsLoaded, fontError] = useFonts({
+    BricolageGrotesque_700Bold,
+    BricolageGrotesque_800ExtraBold,
+    Inter_400Regular,
+    Inter_500Medium,
+    Inter_600SemiBold,
+    Inter_700Bold,
+  });
+  if (!fontsLoaded && !fontError) return null;
+
   return (
     <AuthProvider>
       <ThemeProvider>
@@ -84,6 +103,6 @@ export default function RootLayout() {
 
 const styles = StyleSheet.create({
   center: { flex: 1, justifyContent: 'center', alignItems: 'center', padding: 30 },
-  title: { fontSize: 20, fontWeight: '800', marginBottom: 10, textAlign: 'center' },
-  body: { fontSize: 15, lineHeight: 22, textAlign: 'center' },
+  title: { fontSize: 20, fontFamily: FONT.display, marginBottom: 10, textAlign: 'center' },
+  body: { fontSize: 15, fontFamily: FONT.regular, lineHeight: 22, textAlign: 'center' },
 });
