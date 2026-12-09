@@ -1,5 +1,6 @@
 import { useEffect, useState } from 'react';
-import { ActivityIndicator, Alert, Modal, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { ActivityIndicator, Alert, ScrollView, StyleSheet, Text, TouchableOpacity, View } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -143,7 +144,7 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
   };
 
   return (
-    <Modal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <AppModal visible animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       {cooking && <CookMode recipe={recipe} onClose={() => setCooking(false)} />}
       <SafeAreaView style={[styles.safeArea, { backgroundColor: background }]}>
         <View style={styles.header}>
@@ -303,7 +304,7 @@ export function RecipeDetail({ recipe, onClose, onEdit }: Props) {
           )}
         </ScrollView>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

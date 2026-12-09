@@ -1,8 +1,6 @@
 import { useEffect, useState } from 'react';
-import {
-  ActivityIndicator, KeyboardAvoidingView, Modal, Platform, ScrollView, StyleSheet, Text, TextInput,
-  TouchableOpacity, View,
-} from 'react-native';
+import { ActivityIndicator, KeyboardAvoidingView, Platform, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -132,7 +130,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
     setSteps((prev) => (prev.length > 1 ? prev.filter((s) => s.key !== key) : [{ key: rowKey(), text: '' }]));
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
+    <AppModal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onClose}>
       <SafeAreaView style={[styles.safeArea, { backgroundColor: background }]}>
         <KeyboardAvoidingView behavior={Platform.OS === 'ios' ? 'padding' : 'height'} style={{ flex: 1 }}>
           <View style={styles.header}>
@@ -292,7 +290,7 @@ export function RecipeEditor({ visible, initial, editingId, onClose, onSaved }: 
       </SafeAreaView>
 
       <CommunityRules visible={showRules} onClose={() => setShowRules(false)} onAccept={onAcceptRules} />
-    </Modal>
+    </AppModal>
   );
 }
 

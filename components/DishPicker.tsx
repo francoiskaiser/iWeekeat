@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useState } from 'react';
-import { Modal, Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { Pressable, ScrollView, StyleSheet, Text, TextInput, TouchableOpacity, View } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useApp } from '@/context/AppContext';
@@ -163,7 +164,7 @@ export function DishPicker({ visible, dateKey, dayLabel, replaceIndex, onClose }
   const showShortcuts = tab === 'mine' && !q && !categoryId;
 
   return (
-    <Modal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
+    <AppModal visible={visible} transparent animationType="slide" onRequestClose={onClose}>
       <Pressable style={styles.backdrop} onPress={onClose} accessibilityLabel="Fermer" />
       <View style={[styles.sheet, { backgroundColor: c.background, paddingBottom: Math.max(insets.bottom, 12) }]}>
         <View style={[styles.grabber, { backgroundColor: c.border }]} />
@@ -324,7 +325,7 @@ export function DishPicker({ visible, dateKey, dayLabel, replaceIndex, onClose }
           </TouchableOpacity>
         )}
       </View>
-    </Modal>
+    </AppModal>
   );
 }
 

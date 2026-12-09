@@ -1,5 +1,6 @@
 import { useEffect, useMemo, useRef, useState } from 'react';
-import { Modal, Platform, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { Platform, ScrollView, StyleSheet, Text, TouchableOpacity, Vibration, View } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useKeepAwake } from 'expo-keep-awake';
@@ -93,7 +94,7 @@ export function CookMode({ recipe, onClose }: Props) {
   });
 
   return (
-    <Modal visible animationType="slide" onRequestClose={onClose}>
+    <AppModal visible animationType="slide" onRequestClose={onClose}>
       <KeepAwake />
       <SafeAreaView style={[styles.safe, { backgroundColor: c.background }]}>
         <View style={styles.topBar}>
@@ -208,7 +209,7 @@ export function CookMode({ recipe, onClose }: Props) {
           </TouchableOpacity>
         </View>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

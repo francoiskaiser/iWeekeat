@@ -1,13 +1,6 @@
 import React, { forwardRef, useImperativeHandle, useState } from 'react';
-import { 
-  Modal, 
-  View, 
-  Text, 
-  TouchableOpacity, 
-  StyleSheet, 
-  FlatList, 
-  TouchableWithoutFeedback
-} from 'react-native';
+import { View, Text, TouchableOpacity, StyleSheet, FlatList, TouchableWithoutFeedback } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { Ionicons } from '@expo/vector-icons';
 import { useThemeColors } from '@/hooks/useThemeColors';
@@ -80,7 +73,7 @@ export const NativePicker = forwardRef<NativePickerRef, NativePickerProps>(({
       </TouchableOpacity>
 
       {/* LE TIROIR BOTTOM SHEET */}
-      <Modal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
+      <AppModal visible={modalVisible} transparent animationType="slide" onRequestClose={() => setModalVisible(false)}>
         <View style={styles.modalOverlay}>
           {/* Zone cliquable pour fermer le tiroir en cliquant dans le vide */}
           <TouchableWithoutFeedback onPress={() => setModalVisible(false)}>
@@ -132,7 +125,7 @@ export const NativePicker = forwardRef<NativePickerRef, NativePickerProps>(({
             <SafeAreaView edges={['bottom']} />
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </View>
   );
 });

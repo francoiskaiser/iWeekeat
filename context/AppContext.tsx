@@ -11,7 +11,11 @@ import { rescheduleReminders } from "@/utils/reminders";
 
 import { useAuth } from "./AuthContext";
 
-export type ExtendedShoppingItem = ShoppingItem & { isExtra?: boolean };
+export type ExtendedShoppingItem = ShoppingItem & {
+  isExtra?: boolean;
+  /** Ajoute « a la volee » : pas garde dans les articles habituels. */
+  oneOff?: boolean;
+};
 type ExtendedAppData = AppData & { recurringExtras?: string[] };
 
 export interface CleanItem {
@@ -82,7 +86,11 @@ interface AppContextValue {
   addExtraItem: (name: string) => void;
   deleteExtraByName: (name: string) => void;
   startCleanMode: () => CleanItem[];
-  applyCleanResults: (remainingItems: CleanItem[]) => void;
+  applyCleanResults: (reviewed: CleanItem[], kept: CleanItem[]) => void;
+  /** Ajoute un article ponctuel, sans le garder dans les habituels. */
+  addOneOffItem: (name: string) => void;
+  /** Transforme un article ponctuel en article habituel. */
+  makeItemRecurring: (id: string) => void;
   resetWeekPlan: (dateKeys: string[]) => void;
   randomizeWeek: (dateKeys: string[]) => void;
   addEvent: (event: Omit<CalendarEvent, 'id'>) => void;
@@ -417,11 +425,37 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     });
   }, [persist]);
 
+  const addOneOffItem = useCallback((name: string) => {
+    const trimmed = name.trim();
+    if (!trimmed) return;
+    persist((prev) => {
+      const list = [...prev.shoppingList] as ExtendedShoppingItem[];
+      const index = list.findIndex((i) => i.name.toLowerCase() === trimmed.toLowerCase());
+      // Deja dans la liste (meme coche) : on le remet simplement a prendre.
+      if (index >= 0) list[index] = { ...list[index], checked: false };
+      else list.push({ id: generateId("shop"), name: trimmed, checked: false, isExtra: true, oneOff: true });
+      return { ...prev, shoppingList: list, shoppingListGenerated: true };
+    });
+  }, [persist]);
+
+  const makeItemRecurring = useCallback((id: string) => {
+    persist((prev) => {
+      const item = prev.shoppingList.find((i) => i.id === id) as ExtendedShoppingItem | undefined;
+      if (!item) return prev;
+      const recurring = prev.recurringExtras || [];
+      return {
+        ...prev,
+        shoppingList: prev.shoppingList.map((i) => (i.id === id ? { ...i, isExtra: true, oneOff: false } : i)),
+        recurringExtras: recurring.some((n) => n.toLowerCase() === item.name.toLowerCase()) ? recurring : [...recurring, item.name],
+      };
+    });
+  }, [persist]);
+
   const removeShoppingItem = useCallback((id: string) => {
     persist((prev) => {
       const itemToRemove = prev.shoppingList.find(i => i.id === id) as ExtendedShoppingItem;
       let newRecurring = prev.recurringExtras || [];
-      if (itemToRemove && itemToRemove.isExtra) {
+      if (itemToRemove && itemToRemove.isExtra && !itemToRemove.oneOff) {
           newRecurring = newRecurring.filter(name => name !== itemToRemove.name);
       }
       return { ...prev, shoppingList: prev.shoppingList.filter(item => item.id !== id), recurringExtras: newRecurring };
@@ -446,42 +480,52 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
 
   const startCleanMode = useCallback((): CleanItem[] => {
     if (!data) return [];
-    
-    // Tout ce que le menu demande, y compris ce qui avait ete marque "deja au
-    // placard" la fois precedente : le placard a pu se vider depuis.
-    const foodItems = [
-      ...data.shoppingList.filter((i) => !isExtraItem(i)).map((i) => i.name),
-      ...generateShoppingList(data, getUpcomingDateKeys(data.weekPlan)).map((i) => i.name),
-    ].map((name) => ({ name, isExtra: false }));
-        
-    const recurringExtras = (data.recurringExtras || []).map(name => ({ name, isExtra: true }));
-    
-    const allItems = [...foodItems, ...recurringExtras];
+    const list = data.shoppingList as ExtendedShoppingItem[];
+
+    // On ne passe en revue que ce qui reste a acheter : ni ce qui est deja
+    // dans le caddie, ni ce qui a ete ajoute a la volee (on vient de le
+    // demander). Les habituels absents de la liste sont proposes, pour se
+    // demander s'il faut en racheter.
+    const foodItems = list
+      .filter((i) => !isExtraItem(i) && !i.checked)
+      .map((i) => ({ name: i.name, isExtra: false }));
+    const checkedNames = new Set(list.filter((i) => i.checked).map((i) => i.name.toLowerCase()));
+    const oneOffNames = new Set(list.filter((i) => i.oneOff).map((i) => i.name.toLowerCase()));
+    const recurringExtras = (data.recurringExtras || [])
+      .filter((name) => !checkedNames.has(name.toLowerCase()) && !oneOffNames.has(name.toLowerCase()))
+      .map((name) => ({ name, isExtra: true }));
+
     const uniqueItems: CleanItem[] = [];
-    const seen = new Set();
-    
-    for (const item of allItems) {
-        if (!seen.has(item.name.toLowerCase())) {
-            seen.add(item.name.toLowerCase());
-            uniqueItems.push(item);
-        }
+    const seen = new Set<string>();
+    for (const item of [...foodItems, ...recurringExtras]) {
+      if (seen.has(item.name.toLowerCase())) continue;
+      seen.add(item.name.toLowerCase());
+      uniqueItems.push(item);
     }
     return uniqueItems;
   }, [data]);
 
-  const applyCleanResults = useCallback((remainingItems: CleanItem[]) => {
+  const applyCleanResults = useCallback((reviewed: CleanItem[], kept: CleanItem[]) => {
     persist((prev) => {
-      const newShoppingList = remainingItems.map((item) => {
-        const existing = prev.shoppingList.find(i => i.name === item.name);
-        return { id: existing?.id || generateId("shop"), name: item.name, checked: false, isExtra: item.isExtra };
+      const list = prev.shoppingList as ExtendedShoppingItem[];
+      const reviewedNames = new Set(reviewed.map((i) => i.name.toLowerCase()));
+      const keptNames = new Set(kept.map((i) => i.name.toLowerCase()));
+
+      // Ce qui n'a pas ete passe en revue ne bouge pas (caddie, ajouts a la volee).
+      const untouched = list.filter((i) => !reviewedNames.has(i.name.toLowerCase()));
+      const keptItems = kept.map((item) => {
+        const existing = list.find((i) => i.name.toLowerCase() === item.name.toLowerCase());
+        return existing ? { ...existing, checked: false } : { id: generateId("shop"), name: item.name, checked: false, isExtra: item.isExtra };
       });
+
       // Les ingredients du menu que l'on a deja ne reviendront pas quand la
       // liste se mettra a jour toute seule.
-      const keptKeys = new Set(remainingItems.map((i) => normalizeIngredientName(i.name)));
-      const dismissedFood = generateShoppingList(prev, getUpcomingDateKeys(prev.weekPlan))
-        .map((i) => normalizeIngredientName(i.name))
-        .filter((k) => !keptKeys.has(k));
-      return { ...prev, shoppingList: newShoppingList, dismissedFood, shoppingListGenerated: true };
+      const newlyDismissed = reviewed
+        .filter((i) => !i.isExtra && !keptNames.has(i.name.toLowerCase()))
+        .map((i) => normalizeIngredientName(i.name));
+      const dismissedFood = Array.from(new Set([...(prev.dismissedFood ?? []), ...newlyDismissed]));
+
+      return { ...prev, shoppingList: [...untouched, ...keptItems], dismissedFood, shoppingListGenerated: true };
     });
   }, [persist]);
 
@@ -622,7 +666,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
     return {
       data, loading, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish,
       addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, planRecipe, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
-      removeShoppingItem, addExtraItem, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
+      removeShoppingItem, addExtraItem, addOneOffItem, makeItemRecurring, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
       addEvent, updateEvent, deleteEvent, deleteOccurrence, addComment, deleteComment,
       toggleFavoriteRecipe, saveWeekTemplate, applyWeekTemplate, deleteWeekTemplate,
       syncing, syncError, syncNow,
@@ -630,7 +674,7 @@ export function AppProvider({ children }: { children: React.ReactNode }) {
   }, [
     data, loading, addCategory, updateCategory, deleteCategory, addDish, updateDish, deleteDish,
     addIngredient, updateIngredient, deleteIngredient, addRecipeToPantry, planRecipe, addDayPlan, removeDayPlan, clearDay, generateList, toggleShoppingItem,
-    removeShoppingItem, addExtraItem, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
+    removeShoppingItem, addExtraItem, addOneOffItem, makeItemRecurring, deleteExtraByName, startCleanMode, applyCleanResults, resetWeekPlan, randomizeWeek,
     addEvent, updateEvent, deleteEvent, deleteOccurrence, addComment, deleteComment,
     toggleFavoriteRecipe, saveWeekTemplate, applyWeekTemplate, deleteWeekTemplate,
     syncing, syncError, syncNow,
