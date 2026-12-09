@@ -40,6 +40,8 @@ const MARK = '__iweekeatBack';
 interface Entry {
   id: number;
   onBack: () => void;
+  /** Identifiant de la page du routeur quand l'element a ete ouvert. */
+  routerKey: unknown;
   /** Ferme par le bouton retour : son etape a deja quitte l'historique. */
   popped: boolean;
 }
@@ -57,27 +59,43 @@ const webHistory = (() => {
     return typeof value === 'number' ? value : 0;
   };
 
-  const onPopState = () => {
-    if (ignorePops > 0) { ignorePops -= 1; return; }
+  const routerKey = (): unknown => (window.history.state as Record<string, unknown> | null)?.id;
+
+  // Ecoute en phase de capture, avant le routeur : un retour qui ne fait que
+  // fermer nos elements ne doit pas lui parvenir, sinon il recharge l'ecran
+  // et tout ce qui y etait ouvert se ferme.
+  const onPopState = (event: PopStateEvent) => {
+    if (ignorePops > 0) {
+      ignorePops -= 1;
+      event.stopImmediatePropagation();
+      return;
+    }
     // On ferme tout ce qui a ete ouvert apres l'etape sur laquelle on arrive.
     const landed = landedId();
+    let samePage = false;
     while (stack.length > 0 && stack[stack.length - 1].id > landed) {
       const top = stack.pop()!;
       top.popped = true;
+      samePage = top.routerKey === routerKey();
       top.onBack();
     }
+    if (samePage) event.stopImmediatePropagation();
   };
 
   const listen = () => {
     if (listening) return;
-    window.addEventListener('popstate', onPopState);
+    window.addEventListener('popstate', onPopState, { capture: true });
     listening = true;
   };
+
+  // Des le chargement du module : notre ecouteur doit passer avant celui du
+  // routeur, qui s'enregistre au montage de l'application.
+  if (Platform.OS === 'web' && typeof window !== 'undefined') listen();
 
   return {
     open(onBack: () => void): Entry {
       listen();
-      const entry: Entry = { id: nextId++, onBack, popped: false };
+      const entry: Entry = { id: nextId++, onBack, popped: false, routerKey: routerKey() };
       stack.push(entry);
       // On garde l'etat du routeur pour qu'il ne voie aucun changement de page.
       const current = (window.history.state ?? {}) as Record<string, unknown>;
