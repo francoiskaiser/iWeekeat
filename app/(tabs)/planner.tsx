@@ -1,5 +1,6 @@
 import { useMemo, useState } from "react";
-import { Alert, ScrollView, Text, View, StyleSheet, TouchableOpacity, Modal } from "react-native";
+import { Alert, ScrollView, Text, View, StyleSheet, TouchableOpacity } from "react-native";
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from "react-native-safe-area-context";
 import { Ionicons } from '@expo/vector-icons';
 import { DishPicker } from "@/components/DishPicker";
@@ -290,7 +291,7 @@ export default function PlannerScreen() {
 
       <WeekTemplates visible={templatesOpen} onClose={() => setTemplatesOpen(false)} weeks={templateWeeks} />
 
-      <Modal visible={confirmModal.visible} transparent animationType="fade" onRequestClose={closeConfirmModal}>
+      <AppModal visible={confirmModal.visible} transparent animationType="fade" onRequestClose={closeConfirmModal}>
         <View style={styles.modalOverlay}>
           <View style={[styles.modalCard, { backgroundColor: c.card }]}>
             <View style={[styles.modalIcon, { backgroundColor: confirmModal.danger ? c.dangerSoft : c.accentSoft }]}>
@@ -308,7 +309,7 @@ export default function PlannerScreen() {
             </View>
           </View>
         </View>
-      </Modal>
+      </AppModal>
     </SafeAreaView>
   );
 }

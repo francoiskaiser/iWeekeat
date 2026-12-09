@@ -183,6 +183,50 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Cuire 35 minutes. Servir avec une salade verte.",
       ],
     },
+    {
+      title: "Tartiflette",
+      minutes: 50,
+      ingredients: ["1 kg | Pomme de terre", "200 g | Lardons", "1 | Oignon", "1 | Reblochon", "10 cl | Crème fraîche"],
+      steps: [
+        "Cuire les pommes de terre 20 minutes à l'eau salée, puis les couper en rondelles.",
+        "Faire revenir l'oignon émincé avec les lardons 5 minutes.",
+        "Dans un plat, mélanger pommes de terre, lardons et crème. Poser le reblochon coupé en deux, croûte vers le haut.",
+        "Cuire 25 minutes à 200 °C.",
+      ],
+    },
+    {
+      title: "Tomates farcies et riz",
+      minutes: 55,
+      ingredients: ["8 | Tomate", "500 g | Chair à saucisse", "1 | Oignon", "1 gousse | Ail", "Persil", "300 g | Riz"],
+      steps: [
+        "Couper le chapeau des tomates et les évider. Garder la pulpe.",
+        "Mélanger la chair à saucisse avec l'oignon, l'ail et le persil hachés, puis farcir les tomates.",
+        "Mettre le riz cru au fond du plat avec la pulpe et 40 cl d'eau, poser les tomates dessus avec leur chapeau.",
+        "Cuire 45 minutes à 180 °C.",
+      ],
+    },
+    {
+      title: "Crêpes jambon-fromage",
+      minutes: 35,
+      ingredients: ["250 g | Farine", "3 | Œuf", "50 cl | Lait", "30 g | Beurre", "8 tranches | Jambon cuit", "150 g | Fromage râpé"],
+      steps: [
+        "Fouetter la farine, les œufs et le lait avec le beurre fondu. Laisser reposer 10 minutes.",
+        "Cuire les crêpes une à une dans une poêle chaude beurrée.",
+        "Garnir chaque crêpe d'une tranche de jambon et de fromage, la plier en quatre.",
+        "Remettre 2 minutes dans la poêle pour faire fondre le fromage.",
+      ],
+    },
+    {
+      title: "Pain de viande et purée",
+      minutes: 60,
+      ingredients: ["600 g | Viande hachée", "2 | Œuf", "60 g | Chapelure", "1 | Oignon", "1 c. à s. | Moutarde", "20 cl | Coulis de tomate", "1 kg | Pomme de terre", "20 cl | Lait", "30 g | Beurre"],
+      steps: [
+        "Mélanger la viande, les œufs, la chapelure, l'oignon haché et la moutarde.",
+        "Tasser dans un moule à cake, napper de coulis de tomate et cuire 45 minutes à 180 °C.",
+        "Pendant ce temps, cuire les pommes de terre 20 minutes et les écraser avec le lait et le beurre.",
+        "Servir en tranches avec la purée.",
+      ],
+    },
   ],
 
   pates: [
@@ -291,6 +335,47 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Cuire les penne dans de l'eau salée.",
         "Faire revenir l'oignon émincé dans l'huile, ajouter le coulis et laisser mijoter 10 minutes.",
         "Ajouter le thon émietté et les olives, puis mélanger avec les pâtes.",
+      ],
+    },
+    {
+      title: "Coquillettes jambon-fromage",
+      minutes: 15,
+      ingredients: ["400 g | Coquillette", "4 tranches | Jambon cuit", "100 g | Fromage râpé", "10 cl | Crème fraîche", "20 g | Beurre"],
+      steps: [
+        "Cuire les coquillettes 9 minutes à l'eau salée.",
+        "Couper le jambon en petits carrés.",
+        "Égoutter, remettre dans la casserole avec le beurre, la crème, le jambon et le fromage. Mélanger 1 minute sur feu doux.",
+      ],
+    },
+    {
+      title: "Macaroni au cheddar",
+      minutes: 30,
+      ingredients: ["400 g | Macaroni", "30 g | Beurre", "30 g | Farine", "50 cl | Lait", "150 g | Cheddar", "40 g | Chapelure"],
+      steps: [
+        "Cuire les macaroni 2 minutes de moins que le temps indiqué.",
+        "Faire fondre le beurre, ajouter la farine puis le lait en fouettant jusqu'à épaissir. Ajouter le cheddar râpé.",
+        "Mélanger avec les pâtes, verser dans un plat et saupoudrer de chapelure.",
+        "Gratiner 15 minutes à 200 °C.",
+      ],
+    },
+    {
+      title: "Penne poulet-brocoli à la crème",
+      minutes: 25,
+      ingredients: ["400 g | Penne", "400 g | Blanc de poulet", "1 | Brocoli", "1 gousse | Ail", "20 cl | Crème fraîche", "50 g | Parmesan"],
+      steps: [
+        "Cuire les penne avec les fleurettes de brocoli dans la même casserole, 11 minutes.",
+        "Pendant ce temps, faire dorer le poulet en dés avec l'ail 8 minutes.",
+        "Ajouter la crème et le parmesan au poulet, puis les pâtes et le brocoli égouttés. Mélanger.",
+      ],
+    },
+    {
+      title: "One pot pasta au chorizo",
+      minutes: 20,
+      ingredients: ["400 g | Spaghetti", "100 g | Chorizo", "1 | Poivron", "1 | Oignon", "400 g | Tomate concassée", "1 l | Bouillon de légumes"],
+      steps: [
+        "Mettre tous les ingrédients dans une grande sauteuse : pâtes, chorizo en rondelles, poivron et oignon émincés, tomates et bouillon.",
+        "Porter à ébullition et cuire 12 minutes en remuant souvent, jusqu'à ce que le liquide soit absorbé.",
+        "Laisser reposer 2 minutes avant de servir.",
       ],
     },
   ],
@@ -404,6 +489,48 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Toaster les pains, puis les garnir de sauce, laitue, steak, tomate, oignon et cornichons.",
       ],
     },
+    {
+      title: "Nuggets de poulet maison et potatoes",
+      minutes: 45,
+      ingredients: ["1 kg | Pomme de terre", "3 c. à s. | Huile", "1 c. à c. | Paprika", "600 g | Blanc de poulet", "50 g | Farine", "2 | Œuf", "100 g | Chapelure"],
+      steps: [
+        "Couper les pommes de terre en quartiers, les mélanger avec l'huile et le paprika et cuire 35 minutes à 200 °C.",
+        "Couper le poulet en morceaux, les passer dans la farine, l'œuf battu puis la chapelure.",
+        "Ajouter les nuggets sur une seconde plaque et cuire 20 minutes en les retournant à mi-cuisson.",
+      ],
+    },
+    {
+      title: "Poulet basquaise",
+      minutes: 50,
+      ingredients: ["4 | Cuisse de poulet", "2 | Poivron", "1 | Oignon", "2 gousses | Ail", "400 g | Tomate concassée", "2 c. à s. | Huile d'olive", "300 g | Riz"],
+      steps: [
+        "Faire dorer les cuisses de poulet dans l'huile 10 minutes, puis les réserver.",
+        "Faire revenir l'oignon, l'ail et les poivrons en lanières 5 minutes.",
+        "Ajouter les tomates et le poulet, couvrir et mijoter 30 minutes.",
+        "Servir avec le riz cuit à part.",
+      ],
+    },
+    {
+      title: "Émincé de poulet au paprika",
+      minutes: 25,
+      ingredients: ["500 g | Blanc de poulet", "1 | Oignon", "2 c. à c. | Paprika", "20 cl | Crème fraîche", "300 g | Riz"],
+      steps: [
+        "Mettre le riz à cuire.",
+        "Faire dorer le poulet en lanières avec l'oignon émincé 8 minutes.",
+        "Saupoudrer de paprika, ajouter la crème et laisser épaissir 3 minutes. Servir avec le riz.",
+      ],
+    },
+    {
+      title: "Porc au caramel",
+      minutes: 35,
+      ingredients: ["600 g | Filet mignon de porc", "2 | Oignon", "1 gousse | Ail", "3 c. à s. | Cassonade", "4 c. à s. | Sauce soja", "300 g | Riz"],
+      steps: [
+        "Mettre le riz à cuire.",
+        "Faire dorer le porc en dés avec les oignons émincés et l'ail 8 minutes.",
+        "Ajouter la cassonade et la sauce soja avec 10 cl d'eau, puis laisser caraméliser 15 minutes à feu doux en remuant.",
+        "Servir avec le riz.",
+      ],
+    },
   ],
 
   poisson: [
@@ -514,6 +641,47 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Couper les tomates, le poivron et les œufs en quartiers.",
         "Disposer tous les ingrédients dans un plat avec le thon émietté et les anchois.",
         "Assaisonner d'huile d'olive, de sel et de poivre.",
+      ],
+    },
+    {
+      title: "Poisson pané maison et petits pois",
+      minutes: 25,
+      ingredients: ["600 g | Filet de colin", "30 g | Farine", "1 | Œuf", "80 g | Chapelure", "500 g | Petit pois", "20 g | Beurre", "1 | Citron"],
+      steps: [
+        "Cuire les petits pois 10 minutes à l'eau salée, puis ajouter le beurre.",
+        "Passer les filets dans la farine, l'œuf battu puis la chapelure.",
+        "Les cuire à la poêle dans un peu d'huile 4 minutes de chaque côté. Servir avec le citron.",
+      ],
+    },
+    {
+      title: "Parmentier de poisson",
+      minutes: 45,
+      ingredients: ["1 kg | Pomme de terre", "20 cl | Lait", "40 g | Beurre", "600 g | Dos de cabillaud", "10 cl | Crème fraîche", "80 g | Fromage râpé"],
+      steps: [
+        "Cuire les pommes de terre 20 minutes et les écraser avec le lait et le beurre.",
+        "Pocher le cabillaud 5 minutes dans l'eau frémissante, puis l'effeuiller et le mélanger à la crème.",
+        "Dans un plat, étaler le poisson, couvrir de purée et de fromage.",
+        "Gratiner 20 minutes à 200 °C.",
+      ],
+    },
+    {
+      title: "Croquettes de thon",
+      minutes: 35,
+      ingredients: ["500 g | Pomme de terre", "2 boîtes | Thon au naturel", "1 | Œuf", "50 g | Chapelure", "Persil", "1 | Salade verte"],
+      steps: [
+        "Cuire les pommes de terre 20 minutes et les écraser.",
+        "Mélanger avec le thon égoutté, l'œuf et le persil, puis former des galettes et les rouler dans la chapelure.",
+        "Les dorer à la poêle 3 minutes de chaque côté. Servir avec la salade.",
+      ],
+    },
+    {
+      title: "Saumon, crème citronnée et haricots verts",
+      minutes: 20,
+      ingredients: ["4 | Pavé de saumon", "600 g | Haricot vert", "20 cl | Crème fraîche", "1 | Citron", "Aneth"],
+      steps: [
+        "Cuire les haricots verts 10 minutes à l'eau salée.",
+        "Cuire les pavés de saumon à la poêle 4 minutes de chaque côté.",
+        "Chauffer la crème avec le jus du citron et l'aneth, puis napper le saumon.",
       ],
     },
   ],
@@ -629,6 +797,50 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Cuire 30 minutes.",
       ],
     },
+    {
+      title: "Gratin de courgettes",
+      minutes: 45,
+      ingredients: ["4 | Courgette", "1 gousse | Ail", "3 | Œuf", "20 cl | Crème fraîche", "100 g | Fromage râpé"],
+      steps: [
+        "Couper les courgettes en rondelles et les faire revenir avec l'ail 10 minutes.",
+        "Battre les œufs avec la crème et la moitié du fromage.",
+        "Verser sur les courgettes dans un plat, couvrir du reste de fromage.",
+        "Cuire 25 minutes à 190 °C.",
+      ],
+    },
+    {
+      title: "Tortilla espagnole",
+      minutes: 35,
+      ingredients: ["800 g | Pomme de terre", "1 | Oignon", "6 c. à s. | Huile d'olive", "8 | Œuf", "1 | Salade verte"],
+      steps: [
+        "Couper les pommes de terre en fines tranches et l'oignon en lamelles.",
+        "Les cuire doucement dans l'huile 20 minutes, sans les colorer.",
+        "Verser les œufs battus par-dessus, couvrir et cuire 8 minutes à feu doux.",
+        "Retourner la tortilla sur une assiette et la remettre 2 minutes dans la poêle. Servir avec la salade.",
+      ],
+    },
+    {
+      title: "Tarte aux poireaux",
+      minutes: 50,
+      ingredients: ["1 | Pâte brisée", "3 | Poireau", "20 g | Beurre", "3 | Œuf", "20 cl | Crème fraîche", "80 g | Fromage râpé"],
+      steps: [
+        "Faire fondre les poireaux émincés dans le beurre 15 minutes.",
+        "Battre les œufs avec la crème et le fromage.",
+        "Étaler la pâte dans un moule, ajouter les poireaux et la crème aux œufs.",
+        "Cuire 30 minutes à 190 °C.",
+      ],
+    },
+    {
+      title: "Röstis et œufs au plat",
+      minutes: 30,
+      ingredients: ["800 g | Pomme de terre", "1 | Oignon", "2 c. à s. | Farine", "5 | Œuf", "4 c. à s. | Huile", "1 | Salade verte"],
+      steps: [
+        "Râper les pommes de terre et l'oignon, bien les presser pour retirer l'eau.",
+        "Mélanger avec la farine et 1 œuf, puis former des galettes.",
+        "Les dorer à la poêle dans l'huile 5 minutes de chaque côté.",
+        "Cuire les 4 autres œufs au plat et les servir sur les röstis, avec la salade.",
+      ],
+    },
   ],
 
   soupes: [
@@ -734,6 +946,36 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Faire fondre l'oignon et les poireaux émincés dans le beurre.",
         "Ajouter les pommes de terre en cubes et le bouillon. Cuire 25 minutes.",
         "Mixer et ajouter la crème.",
+      ],
+    },
+    {
+      title: "Soupe de petits pois à la menthe",
+      minutes: 20,
+      ingredients: ["1 | Oignon", "600 g | Petit pois", "75 cl | Bouillon de légumes", "½ botte | Menthe", "10 cl | Crème fraîche"],
+      steps: [
+        "Faire revenir l'oignon émincé 3 minutes.",
+        "Ajouter les petits pois et le bouillon, cuire 10 minutes.",
+        "Mixer avec la menthe et la crème.",
+      ],
+    },
+    {
+      title: "Velouté de courgettes au fromage frais",
+      minutes: 25,
+      ingredients: ["4 | Courgette", "2 | Pomme de terre", "75 cl | Bouillon de légumes", "150 g | Fromage frais"],
+      steps: [
+        "Couper les courgettes et les pommes de terre en morceaux.",
+        "Les cuire dans le bouillon 20 minutes.",
+        "Mixer avec le fromage frais jusqu'à obtenir un velouté bien lisse.",
+      ],
+    },
+    {
+      title: "Soupe tomate et vermicelles",
+      minutes: 30,
+      ingredients: ["1 | Oignon", "2 | Carotte", "800 g | Tomate concassée", "1 l | Bouillon de légumes", "80 g | Vermicelle", "50 g | Fromage râpé"],
+      steps: [
+        "Faire revenir l'oignon et les carottes en petits dés 5 minutes.",
+        "Ajouter les tomates et le bouillon, cuire 15 minutes puis mixer.",
+        "Ajouter les vermicelles et cuire encore 5 minutes. Servir avec le fromage.",
       ],
     },
   ],
@@ -847,6 +1089,38 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Composer les bols et parsemer de sésame.",
       ],
     },
+    {
+      title: "Salade de riz au thon",
+      minutes: 30,
+      ingredients: ["250 g | Riz", "3 | Œuf", "1 boîte | Thon au naturel", "1 boîte | Maïs", "3 | Tomate", "4 c. à s. | Huile d'olive", "1 c. à c. | Moutarde", "1 c. à s. | Vinaigre de vin"],
+      steps: [
+        "Cuire le riz et les œufs durs 10 minutes, puis les refroidir sous l'eau froide.",
+        "Couper les tomates et les œufs en morceaux.",
+        "Préparer la vinaigrette avec l'huile, la moutarde et le vinaigre.",
+        "Mélanger le riz, le thon, le maïs, les tomates et les œufs avec la vinaigrette.",
+      ],
+    },
+    {
+      title: "Riz au poulet en one pot",
+      minutes: 30,
+      ingredients: ["1 | Oignon", "500 g | Blanc de poulet", "2 | Carotte", "1 c. à c. | Curry", "300 g | Riz", "70 cl | Bouillon de volaille", "200 g | Petit pois"],
+      steps: [
+        "Faire dorer l'oignon et le poulet en dés 5 minutes dans une sauteuse.",
+        "Ajouter les carottes en rondelles, le curry et le riz, mélanger 1 minute.",
+        "Verser le bouillon, couvrir et cuire 15 minutes à feu doux.",
+        "Ajouter les petits pois et cuire encore 5 minutes.",
+      ],
+    },
+    {
+      title: "Riz à la tomate et saucisses",
+      minutes: 30,
+      ingredients: ["8 | Saucisse", "1 | Oignon", "300 g | Riz", "50 cl | Coulis de tomate", "50 g | Fromage râpé"],
+      steps: [
+        "Dorer les saucisses à la poêle 10 minutes, puis les couper en tronçons.",
+        "Faire revenir l'oignon, ajouter le riz, le coulis et 40 cl d'eau.",
+        "Ajouter les saucisses, couvrir et cuire 18 minutes. Servir avec le fromage.",
+      ],
+    },
   ],
 
   rapides: [
@@ -949,6 +1223,46 @@ const SEEDS: Record<RecipeCategory, Seed[]> = {
         "Cuire les pommes de terre 20 minutes à l'eau salée, puis les écraser avec le lait et le beurre.",
         "Pendant ce temps, cuire les boudins à la poêle à feu moyen 10 minutes en les retournant.",
         "Servir avec la purée et la compote.",
+      ],
+    },
+    {
+      title: "Fajitas au poulet",
+      minutes: 20,
+      ingredients: ["500 g | Blanc de poulet", "2 | Poivron", "1 | Oignon", "1 c. à c. | Paprika", "1 c. à c. | Cumin", "8 | Tortilla", "10 cl | Crème fraîche", "100 g | Fromage râpé"],
+      steps: [
+        "Faire sauter le poulet en lanières avec les poivrons et l'oignon émincés 10 minutes.",
+        "Ajouter le paprika et le cumin, mélanger 1 minute.",
+        "Réchauffer les tortillas et les garnir de poulet, de crème et de fromage.",
+      ],
+    },
+    {
+      title: "Pizzas tortilla",
+      minutes: 15,
+      ingredients: ["4 | Tortilla", "20 cl | Coulis de tomate", "4 tranches | Jambon cuit", "150 g | Champignon de Paris", "2 | Mozzarella", "1 c. à c. | Herbes de Provence"],
+      steps: [
+        "Étaler le coulis sur les tortillas posées sur une plaque.",
+        "Ajouter le jambon, les champignons émincés, la mozzarella en morceaux et les herbes.",
+        "Cuire 10 minutes à 220 °C.",
+      ],
+    },
+    {
+      title: "Hot-dogs gratinés",
+      minutes: 15,
+      ingredients: ["8 | Pain à hot-dog", "8 | Saucisse de Francfort", "2 c. à s. | Moutarde", "100 g | Fromage râpé", "1 | Salade verte"],
+      steps: [
+        "Chauffer les saucisses 5 minutes dans l'eau frémissante.",
+        "Ouvrir les pains, les tartiner de moutarde et y glisser les saucisses.",
+        "Couvrir de fromage et gratiner 5 minutes à 220 °C. Servir avec la salade.",
+      ],
+    },
+    {
+      title: "Omelette jambon-fromage",
+      minutes: 10,
+      ingredients: ["8 | Œuf", "4 tranches | Jambon cuit", "80 g | Fromage râpé", "20 g | Beurre", "250 g | Tomate cerise", "1 | Salade verte"],
+      steps: [
+        "Battre les œufs et ajouter le jambon coupé en dés.",
+        "Faire fondre le beurre dans une grande poêle, verser les œufs et cuire 4 minutes.",
+        "Parsemer de fromage, plier l'omelette et servir avec la salade et les tomates cerises.",
       ],
     },
   ],

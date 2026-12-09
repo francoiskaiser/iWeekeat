@@ -17,13 +17,14 @@ import { FONT } from '@/constants/theme';
 export default function ShoppingScreen() {
   const c = useThemeColors();
 
-  const { data, generateList, toggleShoppingItem, removeShoppingItem, addExtraItem, deleteExtraByName, applyCleanResults, startCleanMode } = useApp();
+  const { data, generateList, toggleShoppingItem, removeShoppingItem, addExtraItem, addOneOffItem, makeItemRecurring, deleteExtraByName, applyCleanResults, startCleanMode } = useApp();
 
   const [cleanVisible, setCleanVisible] = useState(false);
   const [cleanQueue, setCleanQueue] = useState<CleanItem[]>([]);
   const [cleanIndex, setCleanIndex] = useState(0);
   const [cleanRemaining, setCleanRemaining] = useState<CleanItem[]>([]);
   const [newExtraItem, setNewExtraItem] = useState("");
+  const [quickItem, setQuickItem] = useState("");
   const [showReserve, setShowReserve] = useState(false);
   const [showDone, setShowDone] = useState(false);
 
@@ -33,10 +34,13 @@ export default function ShoppingScreen() {
     [upcomingKeys, data.weekPlan]
   );
 
-  const foodItems = data.shoppingList.filter((i) => !(i as ExtendedShoppingItem).isExtra);
+  // Articles ranges par rayon : ceux du menu et ceux ajoutes a la volee.
+  // Les habituels ont leur propre carte.
+  const list = data.shoppingList as ExtendedShoppingItem[];
+  const foodItems = list.filter((i) => !i.isExtra || i.oneOff);
   const foodTodo = foodItems.filter((i) => !i.checked);
   const foodDone = foodItems.filter((i) => i.checked);
-  const activeExtraItems = data.shoppingList.filter((i) => (i as ExtendedShoppingItem).isExtra && !i.checked);
+  const activeExtraItems = list.filter((i) => i.isExtra && !i.oneOff && !i.checked);
 
   const doneCount = foodDone.length;
   const totalCount = foodItems.length;
@@ -73,11 +77,16 @@ export default function ShoppingScreen() {
     generateList();
   };
   const handleAddExtra = () => { if (newExtraItem.trim() === "") return; addExtraItem(newExtraItem); setNewExtraItem(""); };
+  const handleAddOneOff = () => { if (quickItem.trim() === "") return; addOneOffItem(quickItem); setQuickItem(""); };
+
+  // Le mode Placards ne sert que s'il reste quelque chose a passer en revue.
+  const reviewCount = useMemo(() => startCleanMode().length, [startCleanMode]);
   const startClean = () => {
-    const items = startCleanMode(); if (items.length === 0) return;
+    const items = startCleanMode();
+    if (items.length === 0) { Alert.alert("Rien à passer en revue", "Tout ce qui reste est déjà dans le caddie."); return; }
     setCleanQueue(items); setCleanIndex(0); setCleanRemaining([]); setCleanVisible(true);
   };
-  const finishClean = (remaining: CleanItem[]) => { applyCleanResults(remaining); setCleanVisible(false); setCleanQueue([]); setCleanIndex(0); setCleanRemaining([]); };
+  const finishClean = (remaining: CleanItem[]) => { applyCleanResults(cleanQueue, remaining); setCleanVisible(false); setCleanQueue([]); setCleanIndex(0); setCleanRemaining([]); };
   const advanceClean = (keep: boolean) => {
     const current = cleanQueue[cleanIndex]; const nextRemaining = keep ? [...cleanRemaining, current] : cleanRemaining; const nextIndex = cleanIndex + 1;
     if (nextIndex >= cleanQueue.length) finishClean(nextRemaining); else { setCleanRemaining(nextRemaining); setCleanIndex(nextIndex); }
@@ -86,7 +95,7 @@ export default function ShoppingScreen() {
     setCleanVisible(false); setCleanQueue([]); setCleanIndex(0); setCleanRemaining([]);
   };
 
-  const showCleanBtn = data.shoppingListGenerated || data.shoppingList.length > 0 || (data.recurringExtras && data.recurringExtras.length > 0);
+  const showCleanBtn = reviewCount > 0;
 
   const Checkbox = ({ checked }: { checked: boolean }) => (
     <View style={[styles.checkbox, { borderColor: checked ? c.success : c.dashed }, checked && { backgroundColor: c.success }]}>
@@ -155,6 +164,30 @@ export default function ShoppingScreen() {
             </View>
           )}
 
+          {/* AJOUT A LA VOLEE : un article pour cette fois, range dans son rayon */}
+          <View style={styles.quickRow}>
+            <TextInput
+              style={[styles.addInput, { backgroundColor: c.card, color: c.text, borderColor: c.border }]}
+              placeholder="Ajouter un article pour cette fois…"
+              placeholderTextColor={c.placeholder}
+              value={quickItem}
+              onChangeText={setQuickItem}
+              onSubmitEditing={handleAddOneOff}
+              returnKeyType="done"
+              accessibilityLabel="Ajouter un article pour cette fois"
+              accessibilityHint="Il ne sera pas gardé dans les articles habituels"
+            />
+            <TouchableOpacity
+              style={[styles.addBtn, { backgroundColor: c.primary }, !quickItem.trim() && { opacity: 0.5 }]}
+              onPress={handleAddOneOff}
+              disabled={!quickItem.trim()}
+              accessibilityRole="button"
+              accessibilityLabel="Ajouter"
+            >
+              <Ionicons name="add" size={24} color={c.onPrimary} />
+            </TouchableOpacity>
+          </View>
+
           {/* CÔTÉ CUISINE, PAR RAYON */}
           {byAisle.map(({ aisle, items }) => {
             const look = AISLE_COLORS[aisle.id] ? c.forRecipeCategory(AISLE_COLORS[aisle.id]!) : { bg: c.accentSoft, fg: c.accentText };
@@ -171,26 +204,39 @@ export default function ShoppingScreen() {
                   const detail = details.get(normalizeIngredientName(item.name));
                   const dishes = detail?.dishes ?? [];
                   return (
-                    <TouchableOpacity
-                      key={item.id}
-                      style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}
-                      onPress={() => toggleShoppingItem(item.id)}
-                      activeOpacity={0.6}
-                      accessibilityRole="checkbox"
-                      accessibilityState={{ checked: false }}
-                      accessibilityLabel={`${item.name}${detail?.quantity ? `, ${detail.quantity}` : ''}`}
-                    >
-                      <Checkbox checked={false} />
-                      <View style={styles.itemTextContent}>
-                        <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
-                        {dishes.length > 0 && (
-                          <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>
-                            {dishes.length > 2 ? `${dishes.length} plats` : dishes.join(' · ')}
-                          </Text>
-                        )}
-                      </View>
-                      {detail?.quantity && <Text style={[styles.itemQty, { color: c.subText }]}>{detail.quantity}</Text>}
-                    </TouchableOpacity>
+                    <View key={item.id} style={[styles.listItem, { borderTopColor: c.divider }, index === 0 && { borderTopWidth: 0 }]}>
+                      <TouchableOpacity
+                        style={styles.itemLeft}
+                        onPress={() => toggleShoppingItem(item.id)}
+                        activeOpacity={0.6}
+                        accessibilityRole="checkbox"
+                        accessibilityState={{ checked: false }}
+                        accessibilityLabel={`${item.name}${detail?.quantity ? `, ${detail.quantity}` : ''}`}
+                      >
+                        <Checkbox checked={false} />
+                        <View style={styles.itemTextContent}>
+                          <Text style={[styles.itemName, { color: c.text }]}>{item.name}</Text>
+                          {item.oneOff ? (
+                            <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>Pour cette fois</Text>
+                          ) : dishes.length > 0 && (
+                            <Text style={[styles.itemFor, { color: c.subText }]} numberOfLines={1}>
+                              {dishes.length > 2 ? `${dishes.length} plats` : dishes.join(' · ')}
+                            </Text>
+                          )}
+                        </View>
+                        {detail?.quantity && <Text style={[styles.itemQty, { color: c.subText }]}>{detail.quantity}</Text>}
+                      </TouchableOpacity>
+                      {item.oneOff && (
+                        <>
+                          <TouchableOpacity onPress={() => makeItemRecurring(item.id)} style={styles.deleteBtn} accessibilityRole="button" accessibilityLabel={`Garder ${item.name} dans les habituels`}>
+                            <Ionicons name="repeat" size={20} color={c.accentText} />
+                          </TouchableOpacity>
+                          <TouchableOpacity onPress={() => removeShoppingItem(item.id)} style={styles.deleteBtn} accessibilityRole="button" accessibilityLabel={`Retirer ${item.name}`}>
+                            <Ionicons name="close" size={20} color={c.subText} />
+                          </TouchableOpacity>
+                        </>
+                      )}
+                    </View>
                   );
                 })}
               </View>
@@ -224,26 +270,26 @@ export default function ShoppingScreen() {
             </>
           )}
 
-          {/* CÔTÉ MAISON */}
+          {/* HABITUELS */}
           <View style={[styles.section, { backgroundColor: c.card, marginTop: 14 }]}>
             <View style={styles.sectionHeader}>
               <View style={[styles.sectionIcon, { backgroundColor: c.forRecipeCategory('classiques').bg }]}>
                 <Ionicons name="home" size={15} color={c.forRecipeCategory('classiques').fg} />
               </View>
-              <Text style={[styles.sectionTitle, { color: c.forRecipeCategory('classiques').fg }]}>CÔTÉ MAISON</Text>
+              <Text style={[styles.sectionTitle, { color: c.forRecipeCategory('classiques').fg }]}>HABITUELS</Text>
               <Text style={[styles.sectionCount, { color: c.subText }]}>{activeExtraItems.length} à acheter</Text>
             </View>
 
             <View style={styles.addRow}>
               <TextInput
                 style={[styles.addInput, { backgroundColor: c.background, color: c.text, borderColor: c.border }]}
-                placeholder="Ajouter un article…"
+                placeholder="Ajouter un habituel…"
                 placeholderTextColor={c.placeholder}
                 value={newExtraItem}
                 onChangeText={setNewExtraItem}
                 onSubmitEditing={handleAddExtra}
                 returnKeyType="done"
-                accessibilityLabel="Ajouter un article"
+                accessibilityLabel="Ajouter un article habituel"
               />
               <TouchableOpacity
                 style={[styles.addBtn, { backgroundColor: c.primary }, !newExtraItem.trim() && { opacity: 0.5 }]}
@@ -352,6 +398,7 @@ const styles = StyleSheet.create({
   doneHeaderText: { fontSize: 14, fontFamily: FONT.semibold },
 
   addRow: { flexDirection: 'row', alignItems: 'center', gap: 8, paddingBottom: 8 },
+  quickRow: { flexDirection: 'row', alignItems: 'center', gap: 8, marginBottom: 14 },
   addInput: { flex: 1, height: 48, borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 16, fontSize: 14, fontFamily: FONT.regular },
   addBtn: { width: 48, height: 48, borderRadius: 999, justifyContent: 'center', alignItems: 'center' },
   deleteBtn: { width: 44, height: 44, alignItems: 'center', justifyContent: 'center' },

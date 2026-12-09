@@ -59,7 +59,7 @@ function CustomTabBar({ state, navigation }: any) {
 export default function TabsLayout() {
   return (
     <AppProvider>
-      <Tabs screenOptions={{ headerShown: false }} tabBar={(props) => <CustomTabBar {...props} />}>
+      <Tabs backBehavior="history" screenOptions={{ headerShown: false }} tabBar={(props) => <CustomTabBar {...props} />}>
         <Tabs.Screen name="index" />
         <Tabs.Screen name="calendar" />
         <Tabs.Screen name="planner" />

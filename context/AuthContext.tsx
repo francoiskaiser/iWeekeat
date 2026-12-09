@@ -5,6 +5,9 @@ import {
   sendPasswordResetEmail,
   signInWithEmailAndPassword,
   signOut as fbSignOut,
+  deleteUser,
+  EmailAuthProvider,
+  reauthenticateWithCredential,
   updateProfile,
   type User,
 } from 'firebase/auth';
@@ -16,6 +19,7 @@ import {
   fetchUserGroupId,
   joinGroup as joinGroupDoc,
   leaveGroup as leaveGroupDoc,
+  eraseAccountData,
 } from '@/utils/groups';
 
 type AuthContextType = {
@@ -38,6 +42,8 @@ type AuthContextType = {
   joinGroup: (code: string) => Promise<string>;
   /** Quitte le foyer courant sans en rejoindre d'autre. */
   leaveGroup: () => Promise<void>;
+  /** Supprime definitivement le compte et ses donnees (mot de passe requis). */
+  deleteAccount: (password: string) => Promise<void>;
 };
 
 const AuthContext = createContext<AuthContextType | null>(null);
@@ -178,6 +184,18 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     setGroupId(null);
   }, [user, groupId]);
 
+  const deleteAccount = useCallback(async (password: string) => {
+    const auth = getFirebaseAuth();
+    const current = auth.currentUser;
+    if (!current || !current.email) throw new Error('Tu dois être connecté.');
+    // Firebase exige une connexion recente pour supprimer un compte : le mot
+    // de passe confirme aussi que c'est bien voulu.
+    await reauthenticateWithCredential(current, EmailAuthProvider.credential(current.email, password));
+    await eraseAccountData(current.uid, groupId);
+    await deleteUser(current);
+    setGroupId(null);
+  }, [groupId]);
+
   const refreshGroup = useCallback(() => {
     loadGroupInfo(groupId, user?.uid, user?.displayName?.trim() || undefined);
   }, [groupId, user, loadGroupInfo]);
@@ -199,7 +217,8 @@ export function AuthProvider({ children }: { children: React.ReactNode }) {
     createGroup,
     joinGroup,
     leaveGroup,
-  }), [user, groupId, groupName, members, memberColors, refreshGroup, initialized, signUp, signIn, signOut, resetPassword, createGroup, joinGroup, leaveGroup]);
+    deleteAccount,
+  }), [user, groupId, groupName, members, memberColors, refreshGroup, initialized, signUp, signIn, signOut, resetPassword, createGroup, joinGroup, leaveGroup, deleteAccount]);
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;
 }

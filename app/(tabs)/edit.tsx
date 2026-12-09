@@ -6,6 +6,7 @@ import { useApp } from "@/context/AppContext";
 import { useRecipes } from "@/context/RecipesContext";
 import { useThemeColors } from '@/hooks/useThemeColors';
 import { RecipeCatalog } from "@/components/recipes/RecipeCatalog";
+import { useBackClose } from "@/hooks/useBackClose";
 import { RecipeDetail } from "@/components/recipes/RecipeDetail";
 import { RecipeEditor } from "@/components/recipes/RecipeEditor";
 import { guessRecipeCategory } from "@/utils/recipeCategories";
@@ -80,6 +81,11 @@ export default function EditScreen() {
   const goToCategories = () => { setLevel("categories"); setSelectedCategoryId(null); setSelectedDishId(null); resetInput(); setSearch(""); };
   const goToDishes = (categoryId: string) => { setLevel("dishes"); setSelectedCategoryId(categoryId); setSelectedDishId(null); resetInput(); setSearch(""); };
   const goToIngredients = (dishId: string) => { setLevel("ingredients"); setSelectedDishId(dishId); resetInput(); setSearch(""); };
+
+  // Bouton retour d'Android : on remonte d'un niveau (ingredients → plats →
+  // categories) au lieu de quitter l'ecran.
+  useBackClose(level !== "categories", goToCategories);
+  useBackClose(level === "ingredients", () => { if (selectedCategoryId) goToDishes(selectedCategoryId); else goToCategories(); });
 
   // Plat venu du catalogue : on retrouve sa recette (les recettes de la
   // communaute doivent avoir ete chargees au moins une fois).

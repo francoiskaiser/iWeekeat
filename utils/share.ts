@@ -5,7 +5,7 @@
 import { Share } from "react-native";
 import { AISLES, aisleFor } from "./aisles";
 
-type ShoppingItem = { id: string; name: string; checked: boolean; isExtra?: boolean };
+type ShoppingItem = { id: string; name: string; checked: boolean; isExtra?: boolean; oneOff?: boolean };
 type DayPlan = { categoryId: string; dishId: string };
 
 type ShareData = {
@@ -35,8 +35,9 @@ export function buildShoppingListText(
   /** Quantites par nom normalise, comme les affiche l'ecran des courses. */
   quantities?: Map<string, { quantity?: string }>,
 ): string {
-  const food = data.shoppingList.filter((i) => !i.isExtra);
-  const extras = data.shoppingList.filter((i) => i.isExtra);
+  // Le menu et les ajouts a la volee vont par rayon ; les habituels a part.
+  const food = data.shoppingList.filter((i) => !i.isExtra || i.oneOff);
+  const extras = data.shoppingList.filter((i) => i.isExtra && !i.oneOff);
   const lines: string[] = ["🛒 *Liste de courses*", ""];
 
   const line = (it: ShoppingItem) => {
@@ -54,7 +55,7 @@ export function buildShoppingListText(
   for (const aisle of AISLES) {
     section(`*${aisle.label}*`, food.filter((it) => aisleFor(it.name) === aisle.id));
   }
-  section("*Côté maison*", extras);
+  section("*Habituels*", extras);
 
   if (food.length === 0 && extras.length === 0) {
     lines.push("(liste vide — génère-la d'abord depuis tes repas)", "");

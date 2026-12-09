@@ -1,14 +1,18 @@
 import React, { useEffect, useState } from 'react';
-import { View, Text, StyleSheet, TouchableOpacity, Alert, Share, ScrollView } from 'react-native';
+import { View, Text, StyleSheet, TouchableOpacity, Alert, Share, ScrollView, TextInput, ActivityIndicator, Linking } from 'react-native';
+import { AppModal } from '@/components/AppModal';
 import { SafeAreaView } from 'react-native-safe-area-context';
 import { useRouter } from 'expo-router';
 import { Ionicons } from '@expo/vector-icons';
 import { useTheme, ThemeMode } from '@/context/ThemeContext';
 import { useThemeColors } from '@/hooks/useThemeColors';
-import { useAuth } from '@/context/AuthContext';
+import { authErrorMessage, useAuth } from '@/context/AuthContext';
 import { useRecipes } from '@/context/RecipesContext';
 import { CommunityRules } from '@/components/recipes/CommunityRules';
 import { FONT } from '@/constants/theme';
+
+/** Page publique de la politique de confidentialite (servie avec la version web). */
+const PRIVACY_URL = 'https://francoiskaiser.github.io/iWeekeat/confidentialite.html';
 
 const THEME_CHOICES: { mode: ThemeMode; label: string; icon: 'phone-portrait-outline' | 'sunny-outline' | 'moon-outline' }[] = [
   { mode: 'auto', label: 'Auto', icon: 'phone-portrait-outline' },
@@ -20,7 +24,11 @@ export default function SettingsScreen() {
   const { accent } = useThemeColors();
   const { mode, setMode } = useTheme();
   const { isDarkMode, text: textColor, subText, background, card, border, activePill, onActivePill, primary, onPrimary, danger, dangerSoft } = useThemeColors();
-  const { displayName, user, groupId, groupName, members, signOut, leaveGroup } = useAuth();
+  const { displayName, user, groupId, groupName, members, signOut, leaveGroup, deleteAccount } = useAuth();
+  const [deleteOpen, setDeleteOpen] = useState(false);
+  const [deletePassword, setDeletePassword] = useState('');
+  const [deleteBusy, setDeleteBusy] = useState(false);
+  const [deleteError, setDeleteError] = useState<string | null>(null);
   const router = useRouter();
 
   const memberNames = Object.entries(members);
@@ -53,6 +61,19 @@ export default function SettingsScreen() {
         { text: 'Quitter', style: 'destructive', onPress: () => { leaveGroup(); } },
       ],
     );
+  };
+
+  const closeDelete = () => { if (deleteBusy) return; setDeleteOpen(false); setDeletePassword(''); setDeleteError(null); };
+  const confirmDelete = async () => {
+    if (!deletePassword) { setDeleteError('Entre ton mot de passe pour confirmer.'); return; }
+    setDeleteBusy(true); setDeleteError(null);
+    try {
+      await deleteAccount(deletePassword);
+      // La deconnexion qui suit renvoie vers l'ecran de connexion.
+    } catch (e) {
+      setDeleteError(authErrorMessage(e));
+      setDeleteBusy(false);
+    }
   };
 
   const confirmSignOut = () => {
@@ -173,8 +194,52 @@ export default function SettingsScreen() {
             <Ionicons name="log-out-outline" size={18} color={danger} />
             <Text style={[styles.signOutText, { color: danger }]}>Se déconnecter</Text>
           </TouchableOpacity>
+          <TouchableOpacity style={styles.deleteLink} onPress={() => setDeleteOpen(true)} accessibilityRole="button">
+            <Text style={[styles.deleteLinkText, { color: subText }]}>Supprimer mon compte</Text>
+          </TouchableOpacity>
         </View>
+
+        <TouchableOpacity style={styles.privacyLink} onPress={() => Linking.openURL(PRIVACY_URL)} accessibilityRole="link">
+          <Text style={[styles.deleteLinkText, { color: subText }]}>Politique de confidentialité</Text>
+        </TouchableOpacity>
       </ScrollView>
+
+      <AppModal visible={deleteOpen} transparent animationType="fade" onRequestClose={closeDelete}>
+        <View style={styles.overlay}>
+          <View style={[styles.deleteCard, { backgroundColor: card }]}>
+            <View style={[styles.deleteIcon, { backgroundColor: dangerSoft }]}>
+              <Ionicons name="trash-outline" size={30} color={danger} />
+            </View>
+            <Text style={[styles.deleteTitle, { color: textColor }]}>Supprimer ton compte ?</Text>
+            <Text style={[styles.deleteText, { color: subText }]}>
+              C&apos;est définitif. Ton compte, ton profil et tes recettes publiées seront effacés.
+              {Object.keys(members).length <= 1
+                ? ' Tu es seul dans ton foyer : ses plats, son semainier, ses courses et son agenda seront effacés aussi.'
+                : ' Ton foyer et ses données restent disponibles pour les autres membres.'}
+            </Text>
+            <TextInput
+              style={[styles.deleteInput, { color: textColor, borderColor: border, backgroundColor: background }]}
+              placeholder="Ton mot de passe"
+              placeholderTextColor={subText}
+              secureTextEntry
+              value={deletePassword}
+              onChangeText={setDeletePassword}
+              autoComplete="current-password"
+              accessibilityLabel="Mot de passe pour confirmer"
+              editable={!deleteBusy}
+            />
+            {deleteError && <Text style={[styles.deleteErrorText, { color: danger }]}>{deleteError}</Text>}
+            <View style={styles.deleteActions}>
+              <TouchableOpacity style={[styles.deleteCancel, { borderColor: border }]} onPress={closeDelete} disabled={deleteBusy} accessibilityRole="button">
+                <Text style={[styles.deleteCancelText, { color: textColor }]}>Annuler</Text>
+              </TouchableOpacity>
+              <TouchableOpacity style={[styles.deleteConfirm, { backgroundColor: danger }]} onPress={confirmDelete} disabled={deleteBusy} accessibilityRole="button">
+                {deleteBusy ? <ActivityIndicator color={card} /> : <Text style={[styles.deleteConfirmText, { color: card }]}>Supprimer</Text>}
+              </TouchableOpacity>
+            </View>
+          </View>
+        </View>
+      </AppModal>
       <CommunityRules visible={showRules} onClose={() => setShowRules(false)} />
     </SafeAreaView>
   );
@@ -214,6 +279,21 @@ const styles = StyleSheet.create({
   signOutBtn: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 8, borderRadius: 999, height: 48, marginTop: 16, borderWidth: 1.5 },
   signOutText: { fontFamily: FONT.bold, fontSize: 15 },
 
+  deleteLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginTop: 6 },
+  deleteLinkText: { fontSize: 13, fontFamily: FONT.semibold, textDecorationLine: 'underline' },
+  privacyLink: { minHeight: 44, alignItems: 'center', justifyContent: 'center', marginBottom: 24 },
+  overlay: { flex: 1, backgroundColor: 'rgba(23, 17, 13, 0.55)', justifyContent: 'center', alignItems: 'center', padding: 20 },
+  deleteCard: { width: '100%', maxWidth: 360, borderRadius: 28, padding: 24, alignItems: 'center' },
+  deleteIcon: { width: 64, height: 64, borderRadius: 32, alignItems: 'center', justifyContent: 'center', marginBottom: 14 },
+  deleteTitle: { fontSize: 22, fontFamily: FONT.display, textAlign: 'center', marginBottom: 8 },
+  deleteText: { fontSize: 14, fontFamily: FONT.regular, lineHeight: 20, textAlign: 'center', marginBottom: 16 },
+  deleteInput: { width: '100%', height: 48, borderRadius: 999, borderWidth: 1.5, paddingHorizontal: 18, fontSize: 15, fontFamily: FONT.regular },
+  deleteErrorText: { fontSize: 13, fontFamily: FONT.semibold, marginTop: 10, textAlign: 'center' },
+  deleteActions: { flexDirection: 'row', gap: 10, marginTop: 18, width: '100%' },
+  deleteCancel: { flex: 1, height: 48, borderRadius: 999, borderWidth: 1.5, alignItems: 'center', justifyContent: 'center' },
+  deleteCancelText: { fontSize: 15, fontFamily: FONT.bold },
+  deleteConfirm: { flex: 1, height: 48, borderRadius: 999, alignItems: 'center', justifyContent: 'center' },
+  deleteConfirmText: { fontSize: 15, fontFamily: FONT.bold },
   segment: { flexDirection: 'row', borderRadius: 999, padding: 4, marginTop: 10, gap: 4 },
   segmentItem: { flex: 1, height: 44, borderRadius: 999, flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: 6 },
   segmentText: { fontSize: 14, fontFamily: FONT.semibold },

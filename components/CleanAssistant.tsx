@@ -1,4 +1,5 @@
-import { Modal, StyleSheet, Text, View, TouchableOpacity, SafeAreaView } from "react-native";
+import { StyleSheet, Text, View, TouchableOpacity, SafeAreaView } from "react-native";
+import { AppModal } from '@/components/AppModal';
 import { Ionicons } from "@expo/vector-icons";
 import { CleanItem } from "@/context/AppContext";
 import { useThemeColors } from "@/hooks/useThemeColors";
@@ -36,7 +37,7 @@ export function CleanAssistant({
   const locationText = isFood ? "dans tes placards ou ton frigo ?" : "en réserve ?";
 
   return (
-    <Modal visible={visible} animationType="slide" presentationStyle="pageSheet">
+    <AppModal visible={visible} animationType="slide" presentationStyle="pageSheet" onRequestClose={onCancel}>
       <SafeAreaView style={[styles.safeArea, { backgroundColor: background }]}>
         <View style={styles.container}>
 
@@ -92,7 +93,7 @@ export function CleanAssistant({
 
         </View>
       </SafeAreaView>
-    </Modal>
+    </AppModal>
   );
 }
 

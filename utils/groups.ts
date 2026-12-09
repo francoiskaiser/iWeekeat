@@ -1,4 +1,4 @@
-import { arrayRemove, arrayUnion, doc, getDoc, serverTimestamp, setDoc, updateDoc } from 'firebase/firestore';
+import { arrayRemove, arrayUnion, collection, deleteDoc, doc, getDoc, getDocs, query, serverTimestamp, setDoc, updateDoc, where } from 'firebase/firestore';
 import { getDb } from './firebase';
 
 export interface GroupInfo {
@@ -178,4 +178,36 @@ export async function ensureMemberProfile(
 export async function fetchUserGroupId(uid: string): Promise<string | null> {
   const snap = await getDoc(doc(getDb(), 'users', uid));
   return snap.exists() ? (snap.data().groupId ?? null) : null;
+}
+
+/** Documents de donnees partagees d'un foyer. */
+const GROUP_DATA_DOCS = ['pantry', 'planning', 'shopping', 'calendar', 'library'];
+
+/**
+ * Efface ce qui appartient a un compte avant sa suppression :
+ *  - ses recettes publiees dans la communaute ;
+ *  - s'il est le dernier membre de son foyer, les donnees du foyer (plats,
+ *    semainier, courses, agenda) et le nom du foyer ;
+ *  - son rattachement au foyer et son profil.
+ * Les notes donnees aux recettes restent, sans rien qui identifie la
+ * personne une fois le compte supprime.
+ */
+export async function eraseAccountData(uid: string, groupId: string | null): Promise<void> {
+  const db = getDb();
+
+  const mine = await getDocs(query(collection(db, 'recipes'), where('authorUid', '==', uid)));
+  await Promise.all(mine.docs.map((d) => deleteDoc(d.ref)));
+
+  if (groupId) {
+    const ref = doc(db, 'groups', groupId);
+    const snap = await getDoc(ref);
+    const memberUids: string[] = snap.exists() ? snap.data().memberUids ?? [] : [];
+    if (memberUids.length === 1 && memberUids[0] === uid) {
+      await Promise.all(GROUP_DATA_DOCS.map((name) => deleteDoc(doc(db, 'groups', groupId, 'data', name))));
+      await updateDoc(ref, { name: 'Foyer supprimé' });
+    }
+    if (memberUids.includes(uid)) await updateDoc(ref, { memberUids: arrayRemove(uid) });
+  }
+
+  await deleteDoc(doc(db, 'users', uid));
 }

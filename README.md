@@ -94,7 +94,7 @@ iWeekeat/
 
 ### 6. Recettes et communauté
 - Onglet **Plats** à deux volets : **Mes plats** (le garde-manger du foyer) et **Recettes** (le catalogue)
-- **80 recettes par défaut** (`constants/recipes.ts`), en 8 catégories : Classiques, Pâtes, Viande, Poisson, Végétarien, Soupes, Riz et céréales, Plats rapides. Elles sont embarquées dans l'app et restent consultables hors ligne
+- **110 recettes par défaut** (`constants/recipes.ts`), en 8 catégories : Classiques, Pâtes, Viande, Poisson, Végétarien, Soupes, Riz et céréales, Plats rapides. Elles sont embarquées dans l'app et restent consultables hors ligne
 - Recherche par nom ou par ingrédient, filtres par catégorie, tri par note, nouveauté ou temps
 - **Ajouter à mes plats** : la recette devient un plat du foyer, utilisable dans le semainier et la liste de courses ; « Voir la recette » reste accessible depuis le plat
 - Chacun peut **proposer une recette** ou **partager un de ses plats**
