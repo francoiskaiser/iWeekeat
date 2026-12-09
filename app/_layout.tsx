@@ -6,6 +6,8 @@ import { AuthProvider, useAuth } from "@/context/AuthContext";
 import { ThemeProvider } from "@/context/ThemeContext";
 import { RecipesProvider } from "@/context/RecipesContext";
 import { useThemeColors } from "@/hooks/useThemeColors";
+// Charge tot pour que le bouton retour soit intercepte avant le routeur.
+import "@/hooks/useBackClose";
 import { useFonts } from "expo-font";
 import { BricolageGrotesque_700Bold } from "@expo-google-fonts/bricolage-grotesque/700Bold";
 import { BricolageGrotesque_800ExtraBold } from "@expo-google-fonts/bricolage-grotesque/800ExtraBold";
